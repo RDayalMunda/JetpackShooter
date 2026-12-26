@@ -16,6 +16,10 @@ namespace JetpackShooter
         public float Fuel;
         public float RefuelDelay;
         public float JetpackDelay;
+        /// <summary>The speed of the current or last dash. It counts while DashLeft is above zero.</summary>
+        public Vector3 DashVelocity;
+        public float DashLeft;
+        public float DashCooldown;
         public bool Grounded;
         public bool Crouching;
         public bool JumpHeld;

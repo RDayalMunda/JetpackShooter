@@ -15,13 +15,17 @@ namespace JetpackShooter
         [Tooltip("Degrees turned by a drag as long as the screen is high.")]
         [SerializeField] float touchSensitivity = 160f;
 
+        // Two presses of jump this close together are a dash. Slower ones are a jump, then the jetpack.
+        const float DoublePressSeconds = 0.25f;
+
         InputActionMap map;
-        InputAction move, look, jump, crouch, fire, aim, reload, grenade, switchGrenade, interact, slot1, slot2;
-        bool jumpTapped, fireTapped, reloadTapped, grenadeTapped, switchGrenadeTapped, interactTapped;
+        InputAction move, look, jump, dash, crouch, fire, aim, reload, grenade, switchGrenade, interact, slot1, slot2;
+        bool jumpTapped, dashTapped, dashUpTapped, fireTapped, reloadTapped, grenadeTapped, switchGrenadeTapped, interactTapped;
         bool ignoreFireUntilReleased;
         bool swapTapped, usingTouch, blocked;
         int selectedSlot;
         float mouseLook, touchLook;
+        float lastJumpPress = float.NegativeInfinity;
 
         public float Yaw { get; set; }
         public float Pitch { get; set; }
@@ -61,6 +65,7 @@ namespace JetpackShooter
             move = map.FindAction("Move", true);
             look = map.FindAction("Look", true);
             jump = map.FindAction("Jump", true);
+            dash = map.FindAction("Dash", true);
             crouch = map.FindAction("Crouch", true);
             fire = map.FindAction("Attack", true);
             aim = map.FindAction("Aim", true);
@@ -103,11 +108,12 @@ namespace JetpackShooter
 
         void ReadButtons()
         {
+            // Remembered so that a tap shorter than one tick still counts.
             if (usingTouch) ReadTouchButtons();
             else UpdateCursor();
 
-            // Remembered so that a tap shorter than one tick still counts.
-            jumpTapped |= jump.WasPressedThisFrame();
+            if (jump.WasPressedThisFrame()) PressJump();
+            dashTapped |= dash.WasPressedThisFrame();
             fireTapped |= fire.WasPressedThisFrame() && CanFireWithDevice;
             reloadTapped |= reload.WasPressedThisFrame();
             grenadeTapped |= grenade.WasPressedThisFrame();
@@ -119,13 +125,22 @@ namespace JetpackShooter
 
         void ReadTouchButtons()
         {
-            jumpTapped |= touch.ConsumeJumpTap();
+            if (touch.ConsumeJumpTap()) PressJump();
+            dashTapped |= touch.ConsumeDashTap();
             fireTapped |= touch.ConsumeFireTap();
             reloadTapped |= touch.ConsumeReloadTap();
             grenadeTapped |= touch.ConsumeGrenadeTap();
             switchGrenadeTapped |= touch.ConsumeSwitchGrenadeTap();
             interactTapped |= touch.ConsumeInteractTap();
             swapTapped |= touch.ConsumeSwapTap();
+        }
+
+        void PressJump()
+        {
+            jumpTapped = true;
+            bool isSecond = Time.unscaledTime - lastJumpPress <= DoublePressSeconds;
+            dashUpTapped |= isSecond;
+            lastJumpPress = isSecond ? float.NegativeInfinity : Time.unscaledTime;
         }
 
         void UpdateCursor()
@@ -172,6 +187,8 @@ namespace JetpackShooter
                 Yaw = Yaw,
                 Pitch = Pitch,
                 Jump = jump.IsPressed() || jumpTapped || (usingTouch && touch.JumpHeld),
+                Dash = dashTapped,
+                DashUp = dashUpTapped,
                 Crouch = crouch.IsPressed() || (usingTouch && touch.Crouching),
                 Fire = (fire.IsPressed() && CanFireWithDevice) || fireTapped || (usingTouch && touch.FireHeld),
                 Reload = reloadTapped,
@@ -198,7 +215,7 @@ namespace JetpackShooter
 
         void ForgetPresses()
         {
-            jumpTapped = fireTapped = reloadTapped = grenadeTapped = switchGrenadeTapped = interactTapped = swapTapped = false;
+            jumpTapped = dashTapped = dashUpTapped = fireTapped = reloadTapped = grenadeTapped = switchGrenadeTapped = interactTapped = swapTapped = false;
             selectedSlot = 0;
         }
 

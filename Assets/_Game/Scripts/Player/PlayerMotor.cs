@@ -36,6 +36,16 @@ namespace JetpackShooter
         [Tooltip("How long jump must stay held after a jump before the jetpack fires.")]
         [SerializeField] float jetpackDelayAfterJump = 0.2f;
 
+        [Header("Dash")]
+        [SerializeField] float dashSpeed = 18f;
+        [SerializeField] float dashSeconds = 0.2f;
+        [Tooltip("Part of a full tank that one dash uses.")]
+        [SerializeField, Range(0f, 1f)] float dashFuelCost = 0.25f;
+        [Tooltip("Seconds after a dash before the next one can start.")]
+        [SerializeField] float dashCooldown = 0.5f;
+        [Tooltip("Longer than after flying, so that dashing all the time is not a way to travel.")]
+        [SerializeField] float dashRefuelDelay = 1f;
+
         [Header("Body")]
         [SerializeField] float standHeight = 1.8f;
         [SerializeField] float crouchHeight = 1.1f;
@@ -90,9 +100,20 @@ namespace JetpackShooter
             transform.rotation = Quaternion.Euler(0f, state.Yaw, 0f);
 
             UpdateCrouch(command.Crouch, dt);
-            UpdateHorizontal(command.Move, command.Aim, dt);
-            UpdateVertical(command.Jump, dt);
-            Move(dt);
+            state.DashCooldown = Mathf.Max(0f, state.DashCooldown - dt);
+            if (command.DashUp) TryDash(Vector3.up);
+            else if (command.Dash) TryDash(DashDirection(command.Move));
+
+            if (state.DashLeft > 0f)
+            {
+                Dash(command, dt);
+            }
+            else
+            {
+                UpdateHorizontal(command.Move, command.Aim, dt);
+                UpdateVertical(command.Jump, dt);
+                Move(dt);
+            }
 
             state.JumpHeld = command.Jump;
         }
@@ -105,17 +126,59 @@ namespace JetpackShooter
             ApplyHeight();
         }
 
-        void UpdateHorizontal(Vector2 move, bool aiming, float dt)
+        /// <summary>Where the player moves, tilted by where they look. Without moving, where they look.</summary>
+        Vector3 DashDirection(Vector2 move)
+        {
+            Vector3 input = move.sqrMagnitude > 0.01f ? new Vector3(move.x, 0f, move.y).normalized : Vector3.forward;
+            Vector3 direction = AimRotation * input;
+            if (!state.Grounded || direction.y > 0f) return direction;
+            // Looking down must not waste the dash on the floor.
+            return transform.rotation * input;
+        }
+
+        void TryDash(Vector3 direction)
+        {
+            float cost = maxFuel * dashFuelCost;
+            if (state.DashLeft > 0f || state.DashCooldown > 0f || state.Fuel < cost) return;
+            state.Fuel -= cost;
+            state.RefuelDelay = dashRefuelDelay;
+            state.DashVelocity = direction * dashSpeed;
+            state.DashLeft = dashSeconds;
+            state.DashCooldown = dashSeconds + dashCooldown;
+        }
+
+        /// <summary>A dash sets the speed by itself. Nothing adds to it, and nothing of it is left afterwards.</summary>
+        void Dash(in PlayerCommand command, float dt)
+        {
+            state.JetpackActive = false;
+            state.Velocity = state.DashVelocity;
+            // Follows the ground down a ramp.
+            if (state.Grounded && state.DashVelocity.y <= 0f) state.Velocity.y = -GroundStickSpeed;
+            Move(dt);
+
+            state.DashLeft -= dt;
+            if (state.DashLeft > 0.5f * dt) return;
+            state.DashLeft = 0f;
+            state.Velocity = WantedVelocity(command.Move, command.Aim);
+        }
+
+        /// <summary>The horizontal speed that the movement keys ask for.</summary>
+        Vector3 WantedVelocity(Vector2 move, bool aiming)
         {
             Vector2 input = Vector2.ClampMagnitude(move, 1f);
             float speed = !state.Grounded ? airSpeed : state.Crouching ? crouchSpeed : walkSpeed;
             if (aiming) speed *= aimSpeedFactor;
+            return transform.rotation * new Vector3(input.x, 0f, input.y) * speed;
+        }
+
+        void UpdateHorizontal(Vector2 move, bool aiming, float dt)
+        {
             float acceleration = state.Grounded ? groundAcceleration : airAcceleration;
 
-            Vector3 target = transform.rotation * new Vector3(input.x, 0f, input.y) * speed;
+            Vector3 target = WantedVelocity(move, aiming);
             Vector3 current = new Vector3(state.Velocity.x, 0f, state.Velocity.z);
             // In the air, letting go of the keys keeps most of the momentum.
-            if (!state.Grounded && input == Vector2.zero) acceleration *= 0.25f;
+            if (!state.Grounded && move == Vector2.zero) acceleration *= 0.25f;
 
             Vector3 next = Vector3.MoveTowards(current, target, acceleration * dt);
             state.Velocity.x = next.x;

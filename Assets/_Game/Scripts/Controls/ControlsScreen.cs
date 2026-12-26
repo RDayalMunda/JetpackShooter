@@ -19,7 +19,7 @@ namespace JetpackShooter
         readonly (string Label, string Action, string Part)[] keys =
         {
             ("Move forward", "Move", "up"), ("Move back", "Move", "down"), ("Move left", "Move", "left"), ("Move right", "Move", "right"),
-            ("Jump and jetpack", "Jump", null), ("Crouch", "Crouch", null), ("Fire", "Attack", null), ("Aim", "Aim", null),
+            ("Jump and jetpack", "Jump", null), ("Dash", "Dash", null), ("Crouch", "Crouch", null), ("Fire", "Attack", null), ("Aim", "Aim", null),
             ("Reload", "Reload", null), ("Throw grenade", "Grenade", null), ("Switch grenade", "SwitchGrenade", null),
             ("Interact", "Interact", null), ("First gun", "Previous", null), ("Second gun", "Next", null)
         };

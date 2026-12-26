@@ -5396,6 +5396,7 @@ MonoBehaviour:
   fire: {fileID: 214683545}
   leftFire: {fileID: 5681744404263236246}
   jump: {fileID: 249978230}
+  dash: {fileID: 5681744404263236247}
   crouch: {fileID: 1515627294}
   reload: {fileID: 1331769317}
   grenade: {fileID: 1906735492}
@@ -11118,6 +11119,11 @@ MonoBehaviour:
   airRefuelRate: 0.4
   refuelDelay: 0.4
   jetpackDelayAfterJump: 0.2
+  dashSpeed: 18
+  dashSeconds: 0.2
+  dashFuelCost: 0.25
+  dashCooldown: 0.5
+  dashRefuelDelay: 1
   standHeight: 1.8
   crouchHeight: 1.1
   crouchTransitionSpeed: 6
@@ -16352,6 +16358,17 @@ MonoBehaviour:
 --- !u!114 &5681744404263236246 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 5606622766102130901, guid: 62071d119cf818f4b8d9eaf4d8a1db7c, type: 3}
+  m_PrefabInstance: {fileID: 5681744404263236243}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1f884baf0437f9d40955bf7d19bf53c5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: JetpackShooter::JetpackShooter.TouchButton
+--- !u!114 &5681744404263236247 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 5903614462358923919, guid: 62071d119cf818f4b8d9eaf4d8a1db7c, type: 3}
   m_PrefabInstance: {fileID: 5681744404263236243}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 0}

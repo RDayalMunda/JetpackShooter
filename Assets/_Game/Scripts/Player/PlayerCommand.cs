@@ -11,6 +11,10 @@ namespace JetpackShooter
         public float Pitch;
         public bool Jump;
         public bool Crouch;
+        /// <summary>Dash in the direction of Move, or straight ahead without one.</summary>
+        public bool Dash;
+        /// <summary>Dash straight up.</summary>
+        public bool DashUp;
         public bool Fire;
         public bool Reload;
         public bool ThrowGrenade;
