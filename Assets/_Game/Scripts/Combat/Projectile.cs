@@ -1,0 +1,125 @@
+using UnityEngine;
+
+namespace JetpackShooter
+{
+    /// <summary>
+    /// A bullet that travels through the world. Each step checks the whole distance covered, so a
+    /// fast bullet cannot skip a thin wall by accident. Sniper bullets go through thin walls on purpose.
+    /// </summary>
+    public class Projectile : MonoBehaviour
+    {
+        const float LongTrail = 0.1f;
+
+        [SerializeField] float gravity = 4f;
+        [SerializeField] float lifetime = 3f;
+        [SerializeField] GameObject impactPrefab;
+        [SerializeField] TrailRenderer trail;
+        [Tooltip("The speed it gives the body of someone it kills, for each point of damage.")]
+        [SerializeField] float pushPerDamage = 0.05f;
+        [SerializeField] float minPush = 2.5f;
+
+        [Header("Going through walls")]
+        [Tooltip("In meters. The arena's floor and outer walls are 1 meter thick.")]
+        [SerializeField] float maxWallThickness = 0.95f;
+        [Tooltip("Part of the damage left after each wall.")]
+        [SerializeField, Range(0f, 1f)] float damageKept = 0.6f;
+        [SerializeField] int maxWalls = 3;
+
+        PlayerCombat owner;
+        PrefabPool pool;
+        Vector3 velocity;
+        float damage, age, trailLeft;
+        int wallsLeft;
+        bool spent;
+
+        public void Launch(PlayerCombat shooter, PrefabPool prefabPool, WeaponDefinition weapon)
+        {
+            owner = shooter;
+            pool = prefabPool;
+            damage = weapon.damage;
+            velocity = transform.forward * weapon.bulletSpeed;
+            wallsLeft = weapon.piercesWalls ? maxWalls : 0;
+            age = 0f;
+            spent = false;
+            trail.time = weapon.trailSeconds;
+            trail.widthMultiplier = weapon.trailWidth;
+            trail.Clear();
+            trail.AddPosition(transform.position);
+        }
+
+        void Update()
+        {
+            float dt = Time.deltaTime;
+            if (spent)
+            {
+                trailLeft -= dt;
+                if (trailLeft <= 0f) pool.Release(gameObject);
+                return;
+            }
+
+            age += dt;
+            velocity += Vector3.down * (gravity * dt);
+            Vector3 direction = velocity.normalized;
+            Vector3 from = transform.position;
+            float left = velocity.magnitude * dt;
+            while (left > 0f && Sight.Raycast(from, direction, left, owner.transform, out RaycastHit hit))
+            {
+                Hit(hit, direction);
+                if (!TryPierce(hit, direction, out Vector3 exit))
+                {
+                    transform.position = hit.point;
+                    Finish();
+                    return;
+                }
+                left -= Vector3.Distance(from, exit);
+                from = exit;
+            }
+
+            transform.SetPositionAndRotation(from + direction * Mathf.Max(left, 0f), Quaternion.LookRotation(direction));
+            if (age >= lifetime) Finish();
+        }
+
+        void Hit(RaycastHit hit, Vector3 direction)
+        {
+            if (hit.collider.TryGetComponent(out Health health))
+            {
+                Vector3 push = direction * (minPush + damage * pushPerDamage);
+                var info = new DamageInfo { Amount = damage, Point = hit.point, Push = push, Attacker = owner.gameObject };
+                if (health.TakeDamage(info)) owner.ReportHit(!health.IsAlive);
+            }
+            pool.Get(impactPrefab, hit.point + hit.normal * 0.02f, Quaternion.LookRotation(hit.normal));
+        }
+
+        /// <summary>Finds where the bullet comes out of a wall, if the wall is thin enough.</summary>
+        bool TryPierce(RaycastHit hit, Vector3 direction, out Vector3 exit)
+        {
+            exit = default;
+            if (wallsLeft <= 0 || hit.collider.TryGetComponent(out Health _)) return false;
+
+            // Looking back from behind the wall finds its far side. A thicker wall would contain
+            // the starting point, and then there is nothing to find.
+            var back = new Ray(hit.point + direction * maxWallThickness, -direction);
+            if (!hit.collider.Raycast(back, out RaycastHit far, maxWallThickness)) return false;
+            exit = far.point + direction * 0.01f;
+            // Something else may stand directly behind it.
+            if (Physics.CheckSphere(exit, 0.004f, Layers.Solid, QueryTriggerInteraction.Ignore)) return false;
+
+            wallsLeft--;
+            damage *= damageKept;
+            pool.Get(impactPrefab, exit, Quaternion.LookRotation(direction));
+            return true;
+        }
+
+        /// <summary>A long trail has to fade before the bullet can be used again.</summary>
+        void Finish()
+        {
+            if (trail.time < LongTrail)
+            {
+                pool.Release(gameObject);
+                return;
+            }
+            spent = true;
+            trailLeft = trail.time;
+        }
+    }
+}

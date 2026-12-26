@@ -1,0 +1,24 @@
+using UnityEngine;
+
+namespace JetpackShooter
+{
+    /// <summary>
+    /// The complete movement state of a player. Saving and restoring this is enough to rewind
+    /// and replay movement, which online prediction needs.
+    /// </summary>
+    public struct PlayerState
+    {
+        public Vector3 Position;
+        public Vector3 Velocity;
+        public float Yaw;
+        public float Pitch;
+        public float Height;
+        public float Fuel;
+        public float RefuelDelay;
+        public float JetpackDelay;
+        public bool Grounded;
+        public bool Crouching;
+        public bool JumpHeld;
+        public bool JetpackActive;
+    }
+}

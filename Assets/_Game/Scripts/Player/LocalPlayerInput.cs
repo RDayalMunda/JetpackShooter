@@ -1,0 +1,204 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace JetpackShooter
+{
+    /// <summary>Turns this computer's keyboard, mouse, gamepad or touchscreen into player commands.</summary>
+    public class LocalPlayerInput : MonoBehaviour, IPlayerCommandSource
+    {
+        [SerializeField] InputActionAsset actions;
+        [SerializeField] TouchControls touch;
+        [Tooltip("Degrees turned per mouse count.")]
+        [SerializeField] float mouseSensitivity = 0.1f;
+        [Tooltip("Degrees turned per second at full stick.")]
+        [SerializeField] float stickSensitivity = 180f;
+        [Tooltip("Degrees turned by a drag as long as the screen is high.")]
+        [SerializeField] float touchSensitivity = 160f;
+
+        InputActionMap map;
+        InputAction move, look, jump, crouch, fire, aim, reload, grenade, interact, slot1, slot2;
+        bool jumpTapped, fireTapped, reloadTapped, grenadeTapped, interactTapped;
+        bool ignoreFireUntilReleased;
+        bool swapTapped, usingTouch, blocked;
+        int selectedSlot;
+
+        public float Yaw { get; set; }
+        public float Pitch { get; set; }
+        /// <summary>Slows looking around while the view is zoomed in.</summary>
+        public float LookScale { get; set; } = 1f;
+
+        /// <summary>
+        /// While a menu is open, the player keeps looking the same way but presses nothing, and
+        /// the cursor is free.
+        /// </summary>
+        public bool Blocked
+        {
+            get => blocked;
+            set
+            {
+                blocked = value;
+                ForgetPresses();
+                ignoreFireUntilReleased = true; // the click that closes a menu must not fire
+                UpdateCursorLock();
+            }
+        }
+
+        /// <summary>The key or button that interacts, as shown to the player.</summary>
+        public string InteractKeyName
+        {
+            get
+            {
+                if (usingTouch) return "Tap";
+                string group = Gamepad.current != null && Gamepad.current.wasUpdatedThisFrame ? "Gamepad" : "Keyboard&Mouse";
+                return interact.GetBindingDisplayString(InputBinding.DisplayStringOptions.DontIncludeInteractions, group);
+            }
+        }
+
+        void Awake()
+        {
+            map = actions.FindActionMap("Player", true);
+            move = map.FindAction("Move", true);
+            look = map.FindAction("Look", true);
+            jump = map.FindAction("Jump", true);
+            crouch = map.FindAction("Crouch", true);
+            fire = map.FindAction("Attack", true);
+            aim = map.FindAction("Aim", true);
+            reload = map.FindAction("Reload", true);
+            grenade = map.FindAction("Grenade", true);
+            interact = map.FindAction("Interact", true);
+            slot1 = map.FindAction("Previous", true);
+            slot2 = map.FindAction("Next", true);
+            Yaw = transform.eulerAngles.y;
+        }
+
+        void OnEnable()
+        {
+            map.Enable();
+            UpdateCursorLock();
+        }
+
+        void OnDisable()
+        {
+            map.Disable();
+            SetCursorLocked(false);
+        }
+
+        void Update()
+        {
+            if (usingTouch != touch.IsActive)
+            {
+                usingTouch = touch.IsActive;
+                UpdateCursorLock();
+            }
+            if (blocked) return;
+            ReadButtons();
+            ReadLook();
+        }
+
+        void ReadButtons()
+        {
+            if (usingTouch) ReadTouchButtons();
+            else UpdateCursor();
+
+            // Remembered so that a tap shorter than one tick still counts.
+            jumpTapped |= jump.WasPressedThisFrame();
+            fireTapped |= fire.WasPressedThisFrame() && CanFireWithDevice;
+            reloadTapped |= reload.WasPressedThisFrame();
+            grenadeTapped |= grenade.WasPressedThisFrame();
+            interactTapped |= interact.WasPressedThisFrame();
+            if (slot1.WasPressedThisFrame()) selectedSlot = 1;
+            if (slot2.WasPressedThisFrame()) selectedSlot = 2;
+        }
+
+        void ReadTouchButtons()
+        {
+            jumpTapped |= touch.ConsumeJumpTap();
+            fireTapped |= touch.ConsumeFireTap();
+            reloadTapped |= touch.ConsumeReloadTap();
+            grenadeTapped |= touch.ConsumeGrenadeTap();
+            interactTapped |= touch.ConsumeInteractTap();
+            swapTapped |= touch.ConsumeSwapTap();
+        }
+
+        void UpdateCursor()
+        {
+            if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked)
+            {
+                SetCursorLocked(true);
+                ignoreFireUntilReleased = true; // this click only takes the cursor back
+            }
+            if (!fire.IsPressed()) ignoreFireUntilReleased = false;
+        }
+
+        // On a touchscreen, a finger is also a pointer, so pointer clicks must not fire there.
+        bool CanFireWithDevice => !ignoreFireUntilReleased && !(usingTouch && fire.activeControl?.device is Pointer);
+
+        void ReadLook()
+        {
+            if (usingTouch)
+            {
+                Turn(touch.ConsumeLook() * touchSensitivity);
+                return;
+            }
+
+            bool usingStick = look.activeControl != null && look.activeControl.device is Gamepad;
+            if (!usingStick && Cursor.lockState != CursorLockMode.Locked) return;
+
+            Turn(look.ReadValue<Vector2>() * (usingStick ? stickSensitivity * Time.deltaTime : mouseSensitivity));
+        }
+
+        void Turn(Vector2 delta)
+        {
+            delta *= LookScale;
+            Yaw = Mathf.Repeat(Yaw + delta.x, 360f);
+            Pitch = Mathf.Clamp(Pitch - delta.y, -89f, 89f);
+        }
+
+        public PlayerCommand NextCommand()
+        {
+            if (blocked) return new PlayerCommand { Yaw = Yaw, Pitch = Pitch };
+
+            var command = new PlayerCommand
+            {
+                Move = usingTouch && touch.Move != Vector2.zero ? touch.Move : move.ReadValue<Vector2>(),
+                Yaw = Yaw,
+                Pitch = Pitch,
+                Jump = jump.IsPressed() || jumpTapped || (usingTouch && touch.JumpHeld),
+                Crouch = crouch.IsPressed() || (usingTouch && touch.Crouching),
+                Fire = (fire.IsPressed() && CanFireWithDevice) || fireTapped || (usingTouch && touch.FireHeld),
+                Reload = reloadTapped,
+                ThrowGrenade = grenadeTapped,
+                Interact = interactTapped,
+                InteractHeld = interact.IsPressed() || interactTapped || (usingTouch && touch.InteractHeld),
+                Aim = aim.IsPressed() || (usingTouch && touch.Aiming),
+                SelectSlot = selectedSlot,
+                SwapWeapon = swapTapped
+            };
+            ForgetPresses();
+            return command;
+        }
+
+        /// <summary>Begins a new life looking this way, without presses left over from the last one.</summary>
+        public void StartFacing(float yaw)
+        {
+            Yaw = yaw;
+            Pitch = 0f;
+            ForgetPresses();
+            touch.StopAiming();
+        }
+
+        void ForgetPresses()
+        {
+            jumpTapped = fireTapped = reloadTapped = grenadeTapped = interactTapped = swapTapped = false;
+            selectedSlot = 0;
+        }
+
+        void UpdateCursorLock() => SetCursorLocked(!usingTouch && !blocked);
+
+        static void SetCursorLocked(bool locked)
+        {
+            Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
+            Cursor.visible = !locked;
+        }
+    }
+}

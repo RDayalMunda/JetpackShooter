@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1450d5ef23aa0804d8f53a13e0afaa5b, type: 3}
+  m_Name: LightSniper
+  m_EditorClassIdentifier: JetpackShooter::JetpackShooter.WeaponDefinition
+  displayName: Light Sniper
+  model: {fileID: 919132149155446097, guid: ddf97f256484e07458bf9a00a328112a, type: 3}
+  automatic: 0
+  worth: 4
+  damage: 70
+  secondsBetweenShots: 0.8
+  pelletsPerShot: 1
+  spread: 6
+  bulletSpeed: 220
+  trailSeconds: 0.8
+  trailWidth: 3
+  piercesWalls: 1
+  aimedSpread: 0
+  aimFieldOfView: 18
+  aimSeconds: 0.25
+  hasScope: 1
+  magazineSize: 8
+  reserveSize: 16
+  reloadSeconds: 2

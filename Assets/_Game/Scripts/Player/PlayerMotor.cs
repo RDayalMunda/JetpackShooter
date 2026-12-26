@@ -1,0 +1,189 @@
+using UnityEngine;
+
+namespace JetpackShooter
+{
+    /// <summary>
+    /// Moves one player. Holds no input and no camera code: call <see cref="Simulate"/> with a
+    /// command and a fixed time step.
+    /// </summary>
+    [RequireComponent(typeof(CharacterController))]
+    public class PlayerMotor : MonoBehaviour
+    {
+        [Header("Ground")]
+        [SerializeField] float walkSpeed = 7f;
+        [SerializeField] float crouchSpeed = 3.5f;
+        [Tooltip("Part of the speed left while aiming, on the ground and in the air.")]
+        [SerializeField, Range(0f, 1f)] float aimSpeedFactor = 0.55f;
+        [SerializeField] float groundAcceleration = 80f;
+
+        [Header("Air")]
+        [SerializeField] float gravity = 22f;
+        [SerializeField] float jumpSpeed = 8f;
+        [SerializeField] float airSpeed = 9f;
+        [SerializeField] float airAcceleration = 28f;
+        [SerializeField] float maxFallSpeed = 30f;
+
+        [Header("Jetpack (hold jump in the air)")]
+        [SerializeField] float jetpackAcceleration = 40f;
+        [SerializeField] float jetpackMaxRiseSpeed = 8f;
+        [Tooltip("Seconds of thrust in a full tank.")]
+        [SerializeField] float maxFuel = 2.5f;
+        [Tooltip("Seconds of thrust regained per second on the ground.")]
+        [SerializeField] float groundRefuelRate = 2f;
+        [Tooltip("Seconds of thrust regained per second in the air.")]
+        [SerializeField] float airRefuelRate = 0.4f;
+        [SerializeField] float refuelDelay = 0.4f;
+        [Tooltip("How long jump must stay held after a jump before the jetpack fires.")]
+        [SerializeField] float jetpackDelayAfterJump = 0.2f;
+
+        [Header("Body")]
+        [SerializeField] float standHeight = 1.8f;
+        [SerializeField] float crouchHeight = 1.1f;
+        [SerializeField] float crouchTransitionSpeed = 6f;
+        [Tooltip("Distance from the top of the body down to the eyes.")]
+        [SerializeField] float eyeOffset = 0.15f;
+
+        const float GroundStickSpeed = 6f;
+
+        CharacterController controller;
+        PlayerState state;
+
+        public PlayerState State => state;
+        public float EyeOffset => eyeOffset;
+        public Vector3 EyePosition => state.Position + Vector3.up * (state.Height - eyeOffset);
+        public Quaternion AimRotation => Quaternion.Euler(state.Pitch, state.Yaw, 0f);
+        public float FuelFraction => maxFuel > 0f ? state.Fuel / maxFuel : 0f;
+
+        void Awake()
+        {
+            controller = GetComponent<CharacterController>();
+            Teleport(transform.position, transform.eulerAngles.y);
+        }
+
+        /// <summary>Puts the player at a place with a full tank and no speed.</summary>
+        public void Teleport(Vector3 position, float yaw)
+        {
+            Restore(new PlayerState
+            {
+                Position = position,
+                Yaw = yaw,
+                Height = standHeight,
+                Fuel = maxFuel
+            });
+        }
+
+        /// <summary>Overwrites the movement state, for example with one sent by a server.</summary>
+        public void Restore(PlayerState newState)
+        {
+            state = newState;
+            // A CharacterController ignores transform changes while it is enabled.
+            controller.enabled = false;
+            transform.SetPositionAndRotation(state.Position, Quaternion.Euler(0f, state.Yaw, 0f));
+            ApplyHeight();
+            controller.enabled = true;
+        }
+
+        public void Simulate(in PlayerCommand command, float dt)
+        {
+            state.Yaw = command.Yaw;
+            state.Pitch = command.Pitch;
+            transform.rotation = Quaternion.Euler(0f, state.Yaw, 0f);
+
+            UpdateCrouch(command.Crouch, dt);
+            UpdateHorizontal(command.Move, command.Aim, dt);
+            UpdateVertical(command.Jump, dt);
+            Move(dt);
+
+            state.JumpHeld = command.Jump;
+        }
+
+        void UpdateCrouch(bool wantsCrouch, float dt)
+        {
+            state.Crouching = wantsCrouch || (state.Crouching && !HasRoomToStand());
+            float target = state.Crouching ? crouchHeight : standHeight;
+            state.Height = Mathf.MoveTowards(state.Height, target, crouchTransitionSpeed * dt);
+            ApplyHeight();
+        }
+
+        void UpdateHorizontal(Vector2 move, bool aiming, float dt)
+        {
+            Vector2 input = Vector2.ClampMagnitude(move, 1f);
+            float speed = !state.Grounded ? airSpeed : state.Crouching ? crouchSpeed : walkSpeed;
+            if (aiming) speed *= aimSpeedFactor;
+            float acceleration = state.Grounded ? groundAcceleration : airAcceleration;
+
+            Vector3 target = transform.rotation * new Vector3(input.x, 0f, input.y) * speed;
+            Vector3 current = new Vector3(state.Velocity.x, 0f, state.Velocity.z);
+            // In the air, letting go of the keys keeps most of the momentum.
+            if (!state.Grounded && input == Vector2.zero) acceleration *= 0.25f;
+
+            Vector3 next = Vector3.MoveTowards(current, target, acceleration * dt);
+            state.Velocity.x = next.x;
+            state.Velocity.z = next.z;
+        }
+
+        void UpdateVertical(bool jump, float dt)
+        {
+            bool jumpPressed = jump && !state.JumpHeld;
+            state.JetpackDelay = Mathf.Max(0f, state.JetpackDelay - dt);
+
+            if (state.Grounded && jumpPressed)
+            {
+                state.Velocity.y = jumpSpeed;
+                state.Grounded = false;
+                state.JetpackDelay = jetpackDelayAfterJump;
+            }
+            else if (state.Grounded)
+            {
+                // Keeps the player pressed to ramps when walking down them.
+                state.Velocity.y = -GroundStickSpeed;
+            }
+
+            // Starting needs a little fuel, so an empty tank does not flicker on and off.
+            bool canFire = state.JetpackActive ? state.Fuel > 0f : state.Fuel >= maxFuel * 0.1f;
+            state.JetpackActive = !state.Grounded && jump && state.JetpackDelay <= 0f && canFire;
+
+            if (state.JetpackActive)
+            {
+                state.Fuel = Mathf.Max(0f, state.Fuel - dt);
+                state.RefuelDelay = refuelDelay;
+                if (state.Velocity.y < jetpackMaxRiseSpeed)
+                {
+                    float rise = state.Velocity.y + (jetpackAcceleration - gravity) * dt;
+                    state.Velocity.y = Mathf.Min(rise, jetpackMaxRiseSpeed);
+                }
+                return;
+            }
+
+            if (state.RefuelDelay > 0f) state.RefuelDelay -= dt;
+            else state.Fuel = Mathf.Min(maxFuel, state.Fuel + (state.Grounded ? groundRefuelRate : airRefuelRate) * dt);
+
+            if (!state.Grounded) state.Velocity.y = Mathf.Max(state.Velocity.y - gravity * dt, -maxFallSpeed);
+        }
+
+        void Move(float dt)
+        {
+            bool wasGrounded = state.Grounded;
+            CollisionFlags hit = controller.Move(state.Velocity * dt);
+
+            state.Grounded = (hit & CollisionFlags.Below) != 0 && state.Velocity.y <= 0f;
+            if (wasGrounded && !state.Grounded && state.Velocity.y < 0f) state.Velocity.y = 0f; // walked off a ledge
+            if ((hit & CollisionFlags.Above) != 0 && state.Velocity.y > 0f) state.Velocity.y = 0f;
+            state.Position = transform.position;
+        }
+
+        void ApplyHeight()
+        {
+            controller.height = state.Height;
+            controller.center = new Vector3(0f, state.Height * 0.5f, 0f);
+        }
+
+        bool HasRoomToStand()
+        {
+            float radius = controller.radius * 0.95f;
+            Vector3 top = transform.position + Vector3.up * (state.Height - controller.radius);
+            float distance = standHeight - state.Height + 0.05f;
+            return !Sight.SphereCast(top, radius, Vector3.up, distance, transform, out _);
+        }
+    }
+}
