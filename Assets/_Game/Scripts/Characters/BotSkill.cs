@@ -15,6 +15,10 @@ namespace JetpackShooter
         public float turnSpeed;
         [Tooltip("Shortest and longest pause between bursts.")]
         public Vector2 pauseSeconds;
+        [Tooltip("Shortest and longest burst of fire.")]
+        public Vector2 burstSeconds;
         public float secondsBetweenGrenades;
+        [Tooltip("How much it moves around during a fight. 0 stands still, 1 never stops.")]
+        [Range(0f, 1f)] public float fightMovement;
     }
 }

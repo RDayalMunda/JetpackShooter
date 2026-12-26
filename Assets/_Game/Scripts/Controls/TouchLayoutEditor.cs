@@ -7,14 +7,13 @@ namespace JetpackShooter
     /// <summary>Shows the touch controls of the match, so that the player can move and resize them.</summary>
     public class TouchLayoutEditor : MonoBehaviour
     {
-        const float SizeStep = 0.1f;
+        const float SizeStep = 0.1f, ArrowStep = 4f;
 
         [Tooltip("The same prefab that the match uses.")]
         [SerializeField] RectTransform layout;
-        [Tooltip("Nothing can be put under it, because it could not be reached any more.")]
-        [SerializeField] RectTransform toolbar;
         [SerializeField] Text selectedName;
         [SerializeField] Stepper size;
+        [SerializeField] ArrowButton[] arrows;
         [SerializeField] Button resetButton, doneButton;
 
         readonly List<TouchHandle> handles = new List<TouchHandle>();
@@ -30,11 +29,12 @@ namespace JetpackShooter
             {
                 TouchHandle handle = placement.gameObject.AddComponent<TouchHandle>();
                 handle.Pressed += Select;
-                handle.Moved += KeepReachable;
+                handle.Moved += KeepOnScreen;
                 handle.Released += moved => moved.Placement.Remember();
                 handles.Add(handle);
             }
             size.Stepped += Resize;
+            foreach (ArrowButton arrow in arrows) arrow.Stepped += Nudge;
             resetButton.onClick.AddListener(ResetAll);
             doneButton.onClick.AddListener(() => gameObject.SetActive(false));
         }
@@ -58,9 +58,10 @@ namespace JetpackShooter
 
         void ShowSelected()
         {
+            foreach (ArrowButton arrow in arrows) arrow.Interactable = selected != null;
             if (selected == null)
             {
-                selectedName.text = "Drag a button to move it. Tap one to change its size.";
+                selectedName.text = "Drag a button to move it, or tap it and use the arrows. This panel can be dragged too.";
                 size.Show("Size", false, false);
                 return;
             }
@@ -73,9 +74,16 @@ namespace JetpackShooter
         {
             TouchPlacement placement = selected.Placement;
             placement.Size = Mathf.Clamp(placement.Size + step * SizeStep, TouchPlacement.MinSize, TouchPlacement.MaxSize);
-            KeepReachable(selected);
+            KeepOnScreen(selected);
             placement.Remember();
             ShowSelected();
+        }
+
+        void Nudge(Vector2 direction)
+        {
+            selected.Placement.Shape.anchoredPosition += direction * ArrowStep;
+            KeepOnScreen(selected);
+            selected.Placement.Remember();
         }
 
         void ResetAll()
@@ -84,19 +92,13 @@ namespace JetpackShooter
             Select(null);
         }
 
-        /// <summary>Keeps a control on the screen and out from under the toolbar.</summary>
-        void KeepReachable(TouchHandle handle)
+        void KeepOnScreen(TouchHandle handle)
         {
             RectTransform shape = handle.Placement.Shape;
             var parent = (RectTransform)shape.parent;
             Rect area = parent.rect;
             Vector2 half = shape.rect.size * (handle.Placement.Size * 0.5f);
             Vector2 position = shape.localPosition;
-
-            Vector2 middle = parent.InverseTransformPoint(toolbar.position);
-            Vector2 gap = toolbar.rect.size * 0.5f + half;
-            Vector2 offset = position - middle;
-            if (Mathf.Abs(offset.x) < gap.x && Mathf.Abs(offset.y) < gap.y) position.x = middle.x + (offset.x < 0f ? -gap.x : gap.x);
 
             position.x = Mathf.Clamp(position.x, area.xMin + half.x, area.xMax - half.x);
             position.y = Mathf.Clamp(position.y, area.yMin + half.y, area.yMax - half.y);

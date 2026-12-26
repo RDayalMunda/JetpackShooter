@@ -16,7 +16,7 @@ MonoBehaviour:
   model: {fileID: 919132149155446097, guid: e863cd59e52787946a6a023573b88f47, type: 3}
   automatic: 0
   worth: 1
-  damage: 12
+  damage: 20
   secondsBetweenShots: 0.15
   pelletsPerShot: 1
   spread: 2.8

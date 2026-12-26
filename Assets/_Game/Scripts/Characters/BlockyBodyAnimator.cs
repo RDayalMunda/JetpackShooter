@@ -17,7 +17,7 @@ namespace JetpackShooter
             PlayerState state = motor.State;
             float speed = new Vector2(state.Velocity.x, state.Velocity.z).magnitude;
             phase += speed * stepsPerMeter * Time.deltaTime;
-            amount = Mathf.MoveTowards(amount, state.Grounded ? Mathf.Clamp01(speed / 4f) : 0.3f, 6f * Time.deltaTime);
+            amount = Mathf.MoveTowards(amount, state.Grounded ? Mathf.Clamp01(speed / 2.5f) : 0.3f, 6f * Time.deltaTime);
 
             float swing = Mathf.Sin(phase) * swingAngle * amount;
             leftLeg.localRotation = Quaternion.Euler(swing, 0f, 0f);

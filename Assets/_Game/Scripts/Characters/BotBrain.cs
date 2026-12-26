@@ -17,18 +17,21 @@ namespace JetpackShooter
         [SerializeField] float sightDistance = 45f;
         [SerializeField] BotSkill easy = new BotSkill
         {
-            reactionSeconds = 1f, aimError = 9f, turnSpeed = 150f,
-            pauseSeconds = new Vector2(0.8f, 1.6f), secondsBetweenGrenades = 20f
+            reactionSeconds = 2f, aimError = 18f, turnSpeed = 90f,
+            pauseSeconds = new Vector2(1.8f, 3.2f), burstSeconds = new Vector2(0.2f, 0.4f),
+            secondsBetweenGrenades = 45f, fightMovement = 0.5f
         };
         [SerializeField] BotSkill normal = new BotSkill
         {
-            reactionSeconds = 0.8f, aimError = 7.5f, turnSpeed = 190f,
-            pauseSeconds = new Vector2(0.6f, 1.2f), secondsBetweenGrenades = 14f
+            reactionSeconds = 1.4f, aimError = 13f, turnSpeed = 120f,
+            pauseSeconds = new Vector2(1.2f, 2.2f), burstSeconds = new Vector2(0.25f, 0.6f),
+            secondsBetweenGrenades = 30f, fightMovement = 0.8f
         };
         [SerializeField] BotSkill hard = new BotSkill
         {
-            reactionSeconds = 0.5f, aimError = 4.5f, turnSpeed = 260f,
-            pauseSeconds = new Vector2(0.3f, 0.7f), secondsBetweenGrenades = 8f
+            reactionSeconds = 1f, aimError = 9f, turnSpeed = 150f,
+            pauseSeconds = new Vector2(0.8f, 1.6f), burstSeconds = new Vector2(0.3f, 0.8f),
+            secondsBetweenGrenades = 20f, fightMovement = 1f
         };
 
         [Header("Fighting")]
@@ -279,7 +282,7 @@ namespace JetpackShooter
             if (burstLeft <= 0f)
             {
                 firing = !firing;
-                burstLeft = firing ? Random.Range(0.3f, 0.8f) : Random.Range(skill.pauseSeconds.x, skill.pauseSeconds.y);
+                burstLeft = firing ? Random.Range(skill.burstSeconds.x, skill.burstSeconds.y) : Random.Range(skill.pauseSeconds.x, skill.pauseSeconds.y);
             }
 
             bool onTarget = Vector3.Angle(motor.AimRotation * Vector3.forward, toTarget) < skill.aimError + 4f;
@@ -341,7 +344,7 @@ namespace JetpackShooter
             {
                 float distance = combat.IsOutOfAmmo ? 1f : preferredDistance;
                 float gap = Mathf.Clamp((toGoal.magnitude - distance) / 4f, -1f, 1f);
-                heading = ahead * gap + Vector3.Cross(Vector3.up, ahead) * strafe;
+                heading = (ahead * gap + Vector3.Cross(Vector3.up, ahead) * strafe) * skill.fightMovement;
             }
             else if (detourLeft <= 0f)
             {
@@ -352,7 +355,7 @@ namespace JetpackShooter
             progressLeft -= ThinkInterval;
             if (progressLeft <= 0f)
             {
-                if (!fighting && (position - progressFrom).sqrMagnitude < 2f)
+                if (!fighting && (position - progressFrom).sqrMagnitude < 1f)
                 {
                     detourLeft = Random.Range(0.7f, 1.4f);
                     heading = Quaternion.Euler(0f, Random.Range(70f, 180f) * strafe, 0f) * ahead;
