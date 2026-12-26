@@ -143,7 +143,6 @@ namespace JetpackShooter
             foreach (ItemInfo item in info.Items) Show(item);
             following = true;
             match.Continue(info.TimeLeft, info.ResultsLeft);
-            Debug.Log($"In the match as fighter {info.YourId} with {info.Fighters.Length} fighters");
         }
 
         void Show(in FighterInfo info, bool isLocal)
@@ -215,7 +214,7 @@ namespace JetpackShooter
         PackedLoadout Pack(PlayerCombat combat) => new PackedLoadout
         {
             First = catalog.Pack(combat.GunIn(0)), Second = catalog.Pack(combat.GunIn(1)),
-            Slot = (byte)combat.CurrentSlot, Grenades = (byte)combat.Grenades, GiftCount = combat.GiftCount
+            Slot = (byte)combat.CurrentSlot, Grenades = combat.Grenades, GiftCount = combat.GiftCount
         };
 
         /// <summary>Skips a message that does not know about the newest gift yet.</summary>
@@ -385,35 +384,35 @@ namespace JetpackShooter
             if (TryGetGuest(info, out Fighter fighter) && fighter.IsInPlay && fighter.Life == life) fighter.Health.Kill();
         }
 
-        public void SendThrow(Fighter fighter, byte number, Vector3 from, Vector3 velocity)
+        public void SendThrow(Fighter fighter, GrenadeKind kind, byte number, Vector3 from, Vector3 velocity)
         {
-            if (CanAsk) ThrowRpc(number, from, velocity);
-            else if (HasAudience) ShowThrowRpc(fighter.Id, number, from, velocity, audience);
+            if (CanAsk) ThrowRpc(kind, number, from, velocity);
+            else if (HasAudience) ShowThrowRpc(fighter.Id, kind, number, from, velocity, audience);
         }
 
         [Rpc(SendTo.Server)]
-        void ThrowRpc(byte number, Vector3 from, Vector3 velocity, RpcParams info = default)
+        void ThrowRpc(GrenadeKind kind, byte number, Vector3 from, Vector3 velocity, RpcParams info = default)
         {
             if (!TryGetGuest(info, out Fighter fighter) || !fighter.IsInPlay) return;
-            fighter.Combat.Throw(number, from, velocity);
-            ShowThrowRpc(fighter.Id, number, from, velocity, audience);
+            fighter.Combat.Throw(kind, number, from, velocity);
+            ShowThrowRpc(fighter.Id, kind, number, from, velocity, audience);
         }
 
         [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
-        void ShowThrowRpc(byte id, byte number, Vector3 from, Vector3 velocity, RpcParams target)
+        void ShowThrowRpc(byte id, GrenadeKind kind, byte number, Vector3 from, Vector3 velocity, RpcParams target)
         {
-            if (TryFind(id, out Fighter fighter) && fighter.IsRemote) fighter.Combat.Throw(number, from, velocity);
+            if (TryFind(id, out Fighter fighter) && fighter.IsRemote) fighter.Combat.Throw(kind, number, from, velocity);
         }
 
-        public void TellExploded(Fighter fighter, byte number, Vector3 center)
+        public void TellExploded(Fighter fighter, GrenadeKind kind, byte number, Vector3 center)
         {
-            if (HasAudience) ExplodedRpc(fighter.Id, number, center, audience);
+            if (HasAudience) ExplodedRpc(fighter.Id, kind, number, center, audience);
         }
 
         [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
-        void ExplodedRpc(byte id, byte number, Vector3 center, RpcParams target)
+        void ExplodedRpc(byte id, GrenadeKind kind, byte number, Vector3 center, RpcParams target)
         {
-            if (TryFind(id, out Fighter fighter)) fighter.Combat.Explode(number, center);
+            if (TryFind(id, out Fighter fighter)) fighter.Combat.Explode(kind, number, center);
         }
 
         // ---- Things to take ----
@@ -439,7 +438,7 @@ namespace JetpackShooter
             foreach (KeyValuePair<ulong, Fighter> guest in guests)
             {
                 if (guest.Value != fighter) continue;
-                var packed = new PackedGift { Kind = gift.Kind, Slot = (byte)gift.Slot, Amount = gift.Amount };
+                var packed = new PackedGift { Kind = gift.Kind, Slot = (byte)gift.Slot, Amount = gift.Amount, Grenades = gift.Grenades };
                 if (gift.Kind == GiftKind.Gun) packed.Gun = catalog.Pack(gift.Gun);
                 GiftRpc(packed, RpcTarget.Single(guest.Key, RpcTargetUse.Temp));
             }
@@ -451,7 +450,7 @@ namespace JetpackShooter
             if (!following) return;
             match.LocalPlayer.Combat.Receive(new Gift
             {
-                Kind = gift.Kind, Slot = gift.Slot, Amount = gift.Amount,
+                Kind = gift.Kind, Slot = gift.Slot, Amount = gift.Amount, Grenades = gift.Grenades,
                 Gun = gift.Kind == GiftKind.Gun ? catalog.Unpack(gift.Gun) : default
             });
         }
@@ -460,7 +459,7 @@ namespace JetpackShooter
         {
             var info = new ItemInfo
             {
-                Id = item.Id, Grenades = (byte)item.Grenades, Circle = ItemInfo.NoCircle, Falling = (byte)(item.IsFalling ? 1 : 0),
+                Id = item.Id, Grenades = item.Grenades, Circle = ItemInfo.NoCircle, Falling = (byte)(item.IsFalling ? 1 : 0),
                 Position = item.transform.position, Rotation = item.transform.rotation, Velocity = item.Velocity, Gun = catalog.Pack(item.Gun)
             };
             for (int i = 0; i < match.Pickups.Circles.Count; i++)
@@ -488,11 +487,11 @@ namespace JetpackShooter
 
         public void TellChanged(Pickup item)
         {
-            if (HasAudience) ChangedRpc(item.Id, catalog.Pack(item.Gun), (byte)item.Grenades, audience);
+            if (HasAudience) ChangedRpc(item.Id, catalog.Pack(item.Gun), item.Grenades, audience);
         }
 
         [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
-        void ChangedRpc(ushort id, PackedGun gun, byte grenades, RpcParams target)
+        void ChangedRpc(ushort id, PackedGun gun, GrenadeSet grenades, RpcParams target)
         {
             Pickup item = following ? match.Pickups.Find(id) : null;
             if (item != null) item.SetContent(catalog.Unpack(gun), grenades);

@@ -14,6 +14,8 @@ namespace JetpackShooter
         public bool Fire;
         public bool Reload;
         public bool ThrowGrenade;
+        /// <summary>Choose the other kind of grenade, before throwing.</summary>
+        public bool SwitchGrenade;
         /// <summary>The interact button was pressed.</summary>
         public bool Interact;
         /// <summary>The interact button is down, for actions that take time.</summary>

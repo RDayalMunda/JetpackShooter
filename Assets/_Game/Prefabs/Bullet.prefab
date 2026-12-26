@@ -165,10 +165,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 294469e2a09974945974a2c12deda0ff, type: 3}
   m_Name: 
   m_EditorClassIdentifier: JetpackShooter::JetpackShooter.Projectile
-  gravity: 4
+  gravity: 2
   lifetime: 3
   impactPrefab: {fileID: 6966666573975258254, guid: c9735d87bff7c3d4fba6af08022fa3f7, type: 3}
   trail: {fileID: 7794833934671819980}
+  normalSpeed: 63
+  normalTrailSeconds: 0.08
+  normalTrailWidth: 1
+  pushPerDamage: 0.05
+  minPush: 2.5
+  maxWallThickness: 0.95
+  damageKept: 0.6
+  maxWalls: 3
 --- !u!1 &9080998579903433536
 GameObject:
   m_ObjectHideFlags: 0

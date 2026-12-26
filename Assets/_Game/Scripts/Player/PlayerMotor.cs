@@ -10,8 +10,8 @@ namespace JetpackShooter
     public class PlayerMotor : MonoBehaviour
     {
         [Header("Ground")]
-        [SerializeField] float walkSpeed = 7f;
-        [SerializeField] float crouchSpeed = 3.5f;
+        [SerializeField] float walkSpeed = 4.9f;
+        [SerializeField] float crouchSpeed = 2.45f;
         [Tooltip("Part of the speed left while aiming, on the ground and in the air.")]
         [SerializeField, Range(0f, 1f)] float aimSpeedFactor = 0.55f;
         [SerializeField] float groundAcceleration = 80f;
@@ -19,8 +19,8 @@ namespace JetpackShooter
         [Header("Air")]
         [SerializeField] float gravity = 22f;
         [SerializeField] float jumpSpeed = 8f;
-        [SerializeField] float airSpeed = 9f;
-        [SerializeField] float airAcceleration = 28f;
+        [SerializeField] float airSpeed = 6.3f;
+        [SerializeField] float airAcceleration = 20f;
         [SerializeField] float maxFallSpeed = 30f;
 
         [Header("Jetpack (hold jump in the air)")]

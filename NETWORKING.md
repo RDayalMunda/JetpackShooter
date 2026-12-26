@@ -18,6 +18,7 @@
 | Movement | Each device moves its own player and sends 30 messages a second. Others are shown 0.1 seconds late, so they move smoothly |
 | Hits | The shooter's device reports a hit. The host checks it and applies the damage |
 | Everything else | The host decides: health, deaths, respawns, bots, grenades, pickups, circles, health packs, score and time |
+| Flash grenades | The host says where one goes off. Each device works out how much its own player is blinded, and the host does it for bots |
 | Playing alone | Uses the same path as hosting, so there is only one set of rules |
 
 ## Where the code is

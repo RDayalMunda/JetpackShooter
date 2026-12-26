@@ -20,9 +20,7 @@ MonoBehaviour:
   secondsBetweenShots: 0.2
   pelletsPerShot: 1
   spread: 2.4
-  bulletSpeed: 90
-  trailSeconds: 0.05
-  trailWidth: 1
+  bulletSpeed: 63
   piercesWalls: 0
   aimedSpread: 0.3
   aimFieldOfView: 58

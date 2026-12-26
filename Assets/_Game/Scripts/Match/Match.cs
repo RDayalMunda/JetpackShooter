@@ -231,13 +231,20 @@ namespace JetpackShooter
         }
 
         public void ReportShot(Fighter fighter, in Shot shot) => Link.SendShot(fighter, shot);
-        public void ReportThrow(Fighter fighter, byte number, Vector3 from, Vector3 velocity) => Link.SendThrow(fighter, number, from, velocity);
-        public void ReportExplosion(Fighter fighter, byte number, Vector3 center) => Link.TellExploded(fighter, number, center);
+        public void ReportThrow(Fighter fighter, GrenadeKind kind, byte number, Vector3 from, Vector3 velocity) => Link.SendThrow(fighter, kind, number, from, velocity);
+        public void ReportExplosion(Fighter fighter, GrenadeKind kind, byte number, Vector3 center) => Link.TellExploded(fighter, kind, number, center);
         public void ReportPackTaken(HealthPack pack, Fighter fighter) => Link.TellPackTaken(Array.IndexOf(healthPacks, pack), fighter);
 
         public void ReportGift(Fighter fighter, in Gift gift)
         {
             if (fighter.IsRemote) Link.TellGift(fighter, gift);
+        }
+
+        /// <summary>Blinds everyone this device moves. The others do the same for their own.</summary>
+        public void Flash(Vector3 center)
+        {
+            foreach (Fighter fighter in fighters)
+                if (!fighter.IsRemote && fighter.IsInPlay && !fighter.IsProtected) fighter.Blindness.Expose(center);
         }
 
         void OnHurt(Fighter victim, DamageInfo damage)

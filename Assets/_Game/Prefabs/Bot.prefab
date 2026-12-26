@@ -1287,6 +1287,7 @@ GameObject:
   - component: {fileID: 3352963310047645768}
   - component: {fileID: 7974303393393005936}
   - component: {fileID: 4530757717276769482}
+  - component: {fileID: 4949804197733464171}
   m_Layer: 7
   m_Name: Bot
   m_TagString: Untagged
@@ -1348,14 +1349,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6e18809dce11ad343ac42eaf64d0e6be, type: 3}
   m_Name: 
   m_EditorClassIdentifier: JetpackShooter::JetpackShooter.PlayerMotor
-  walkSpeed: 7
-  crouchSpeed: 3.5
+  walkSpeed: 4.9
+  crouchSpeed: 2.45
   aimSpeedFactor: 0.55
   groundAcceleration: 80
   gravity: 22
   jumpSpeed: 8
-  airSpeed: 9
-  airAcceleration: 28
+  airSpeed: 6.3
+  airAcceleration: 20
   maxFallSpeed: 30
   jetpackAcceleration: 40
   jetpackMaxRiseSpeed: 8
@@ -1437,8 +1438,11 @@ MonoBehaviour:
   meleeDamage: 0.25
   meleeDistance: 2
   secondsBetweenMelee: 0.7
-  grenadePrefab: {fileID: 8714270966304159949, guid: d68bede3ef0c84a45afb9fe63923bbfe, type: 3}
-  startingGrenades: 0
+  fragPrefab: {fileID: 8714270966304159949, guid: d68bede3ef0c84a45afb9fe63923bbfe, type: 3}
+  flashPrefab: {fileID: 8714270966304159949, guid: d090220647debe04d80c35cc5eff7df3, type: 3}
+  firstGrenades:
+    Frags: 2
+    Flashes: 1
   maxGrenades: 5
   throwSpeed: 16
   secondsBetweenThrows: 0.6
@@ -1531,6 +1535,23 @@ MonoBehaviour:
   m_EditorClassIdentifier: JetpackShooter::JetpackShooter.RemoteBody
   delay: 0.1
   maxGuess: 0.1
+--- !u!114 &4949804197733464171
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5538182796249907464}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22051c8b5eb9e1a40a1af73bc225696c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: JetpackShooter::JetpackShooter.Blindness
+  fullDistance: 8
+  maxDistance: 30
+  fullAngle: 50
+  maxAngle: 110
+  seconds: 3
 --- !u!1 &5600872127241693036
 GameObject:
   m_ObjectHideFlags: 0

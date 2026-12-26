@@ -15,7 +15,7 @@ namespace JetpackShooter
         [SerializeField] SpawnerCircle[] circles;
         [Tooltip("What the spawner circles offer, each on one circle at a time. An empty entry means grenades.")]
         [SerializeField] WeaponDefinition[] circleItems;
-        [SerializeField] int grenadesPerPack = 2;
+        [SerializeField] GrenadeSet circleGrenades = new GrenadeSet(1, 1);
         [SerializeField] float droppedSeconds = 30f;
         [Tooltip("Everyone has these pistols, so one that was replaced does not lie around for long.")]
         [SerializeField] float startingWeaponSeconds = 5f;
@@ -69,7 +69,7 @@ namespace JetpackShooter
 
             WeaponDefinition weapon = missing[Random.Range(0, missing.Count)];
             Gun gun = weapon != null ? Gun.Full(weapon) : default;
-            Pickup item = Place(++lastId, gun, weapon != null ? 0 : grenadesPerPack, circle.transform.position, Quaternion.identity, seconds, circle);
+            Pickup item = Place(++lastId, gun, weapon != null ? default : circleGrenades, circle.transform.position, Quaternion.identity, seconds, circle);
             match.Link.TellPlaced(item);
         }
 
@@ -87,12 +87,12 @@ namespace JetpackShooter
             for (int slot = 0; slot < 2; slot++)
             {
                 Gun gun = combat.GunIn(slot);
-                if (!combat.IsStartingWeapon(gun.Definition)) Scatter(fighter, gun, 0, slot * 120f);
+                if (!combat.IsStartingWeapon(gun.Definition)) Scatter(fighter, gun, default, slot * 120f);
             }
             Scatter(fighter, default, combat.Grenades, 240f);
         }
 
-        void Scatter(Fighter fighter, Gun gun, int grenades, float angle)
+        void Scatter(Fighter fighter, Gun gun, GrenadeSet grenades, float angle)
         {
             Vector3 outwards = fighter.transform.rotation * Quaternion.Euler(0f, angle, 0f) * Vector3.forward;
             Vector3 velocity = fighter.Velocity * 0.4f + outwards * scatterSpeed + Vector3.up * 2f;
@@ -100,9 +100,9 @@ namespace JetpackShooter
         }
 
         /// <summary>Lets a gun or grenades fall to the floor. Empty guns, and things over the drop, are lost.</summary>
-        public void Drop(Gun gun, int grenades, Vector3 position, Vector3 velocity, bool isStartingWeapon = false)
+        public void Drop(Gun gun, GrenadeSet grenades, Vector3 position, Vector3 velocity, bool isStartingWeapon = false)
         {
-            bool nothing = gun.Definition != null ? gun.IsEmpty : grenades <= 0;
+            bool nothing = gun.Definition != null ? gun.IsEmpty : grenades.Total == 0;
             if (nothing || !Physics.Raycast(position, Vector3.down, 40f, Layers.Solid, QueryTriggerInteraction.Ignore)) return;
             float seconds = isStartingWeapon ? startingWeaponSeconds : droppedSeconds;
             Pickup item = Place(++lastId, gun, grenades, position, Quaternion.identity, seconds, null);
@@ -111,7 +111,7 @@ namespace JetpackShooter
         }
 
         /// <summary>Puts something in the arena. A guest's device does so when the host tells it to.</summary>
-        public Pickup Place(ushort id, Gun gun, int grenades, Vector3 position, Quaternion rotation, float seconds, SpawnerCircle circle)
+        public Pickup Place(ushort id, Gun gun, GrenadeSet grenades, Vector3 position, Quaternion rotation, float seconds, SpawnerCircle circle)
         {
             Pickup item = pool.Get(pickupPrefab.gameObject, position, rotation).GetComponent<Pickup>();
             item.Id = id;

@@ -8,12 +8,18 @@ namespace JetpackShooter
     /// </summary>
     public class Projectile : MonoBehaviour
     {
-        const float LongTrail = 0.1f;
-
-        [SerializeField] float gravity = 4f;
+        [SerializeField] float gravity = 2f;
         [SerializeField] float lifetime = 3f;
         [SerializeField] GameObject impactPrefab;
+
+        [Header("Trail, longer and wider for faster bullets")]
         [SerializeField] TrailRenderer trail;
+        [Tooltip("The bullet speed that has exactly the trail below.")]
+        [SerializeField] float normalSpeed = 63f;
+        [SerializeField] float normalTrailSeconds = 0.08f;
+        [SerializeField] float normalTrailWidth = 1f;
+
+        [Header("Hitting someone")]
         [Tooltip("The speed it gives the body of someone it kills, for each point of damage.")]
         [SerializeField] float pushPerDamage = 0.05f;
         [SerializeField] float minPush = 2.5f;
@@ -45,8 +51,9 @@ namespace JetpackShooter
             wallsLeft = weapon.piercesWalls ? maxWalls : 0;
             age = 0f;
             spent = false;
-            trail.time = weapon.trailSeconds;
-            trail.widthMultiplier = weapon.trailWidth;
+            float fast = weapon.bulletSpeed / normalSpeed;
+            trail.time = normalTrailSeconds * fast * fast;
+            trail.widthMultiplier = normalTrailWidth * fast;
             trail.Clear();
             trail.AddPosition(transform.position);
         }
@@ -114,14 +121,9 @@ namespace JetpackShooter
             return true;
         }
 
-        /// <summary>A long trail has to fade before the bullet can be used again.</summary>
+        /// <summary>The trail has to fade before the bullet can be used again.</summary>
         void Finish()
         {
-            if (trail.time < LongTrail)
-            {
-                pool.Release(gameObject);
-                return;
-            }
             spent = true;
             trailLeft = trail.time;
         }

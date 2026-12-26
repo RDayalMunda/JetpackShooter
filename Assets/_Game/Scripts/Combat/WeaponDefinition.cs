@@ -17,10 +17,7 @@ namespace JetpackShooter
         [Min(1)] public int pelletsPerShot = 1;
         [Tooltip("Largest angle a bullet can stray without aiming, in degrees.")]
         public float spread = 0.6f;
-        public float bulletSpeed = 90f;
-        [Tooltip("Seconds the bullet's trail stays visible.")]
-        public float trailSeconds = 0.05f;
-        public float trailWidth = 1f;
+        public float bulletSpeed = 63f;
         [Tooltip("Bullets go through thin walls, losing some damage at each one.")]
         public bool piercesWalls;
 

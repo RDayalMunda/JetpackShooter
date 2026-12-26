@@ -3,12 +3,14 @@ using UnityEngine.UI;
 
 namespace JetpackShooter
 {
-    /// <summary>Ammo with its warnings, grenade count, and a crosshair that changes colour when a hit lands.</summary>
+    /// <summary>Ammo with its warnings, grenades, and a crosshair that changes colour when a hit lands.</summary>
     public class CombatHud : MonoBehaviour
     {
         [SerializeField] PlayerCombat combat;
         [SerializeField] Text ammoText;
         [SerializeField] Text grenadeText;
+        [Tooltip("On the touch buttons: what is thrown, and what the other button changes to.")]
+        [SerializeField] Text throwLabel, switchLabel;
         [SerializeField] Image crosshair;
         [SerializeField] Color hitColor = new Color(1f, 0.6f, 0.1f);
         [SerializeField] Color killColor = new Color(1f, 0.15f, 0.1f);
@@ -23,7 +25,10 @@ namespace JetpackShooter
 
         Color normalColor;
         float markerLeft;
-        int shownAmmo = -1, shownReserve = -1, shownGrenades = -1;
+        int shownAmmo = -1, shownReserve = -1;
+        GrenadeSet shownGrenades;
+        GrenadeKind shownKind;
+        bool grenadesShown;
         bool shownReloading;
         WeaponDefinition shownWeapon;
 
@@ -79,11 +84,21 @@ namespace JetpackShooter
                     : $"{shownAmmo} / {shownReserve}";
                 ammoText.text = $"{shownWeapon.displayName}\n{count}";
             }
-            if (shownGrenades != combat.Grenades)
-            {
-                shownGrenades = combat.Grenades;
-                grenadeText.text = $"Grenades\n{shownGrenades}";
-            }
+            if (!grenadesShown || !shownGrenades.Equals(combat.Grenades) || shownKind != combat.SelectedGrenade) ShowGrenades();
         }
+
+        void ShowGrenades()
+        {
+            grenadesShown = true;
+            shownGrenades = combat.Grenades;
+            shownKind = combat.SelectedGrenade;
+            bool frag = shownKind == GrenadeKind.Frag;
+            grenadeText.text = $"{Line("Frag", shownGrenades.Frags, frag)}\n{Line("Flash", shownGrenades.Flashes, !frag)}";
+            throwLabel.text = $"Throw\n{(frag ? "Frag" : "Flash")}";
+            switchLabel.text = $"Use\n{(frag ? "Flash" : "Frag")}";
+        }
+
+        static string Line(string kind, int count, bool selected) =>
+            selected ? $"<b>> {kind} {count}</b>" : $"<color=#FFFFFF90>{kind} {count}</color>";
     }
 }

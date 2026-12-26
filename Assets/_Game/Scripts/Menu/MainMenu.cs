@@ -10,8 +10,9 @@ namespace JetpackShooter
         [SerializeField] Room room;
         [SerializeField] NetworkSession session;
         [SerializeField] GameObject homePanel, localGamePanel, joinPanel, lobbyPanel;
+        [SerializeField] ControlsScreen controls;
         [SerializeField] InputField nameField;
-        [SerializeField] Button localGameButton, exitButton, hostButton, joinButton, backButton, joinBackButton;
+        [SerializeField] Button localGameButton, controlsButton, exitButton, hostButton, joinButton, backButton, joinBackButton, controlsBackButton;
         [Tooltip("Why the last room ended, or could not be opened.")]
         [SerializeField] Text homeNotice, localGameNotice;
 
@@ -20,6 +21,8 @@ namespace JetpackShooter
             nameField.characterLimit = PlayerProfile.MaxNameLength;
             nameField.onEndEdit.AddListener(SaveName);
             localGameButton.onClick.AddListener(() => Open(localGamePanel));
+            controlsButton.onClick.AddListener(() => Open(controls.gameObject));
+            controlsBackButton.onClick.AddListener(() => Open(homePanel));
             exitButton.onClick.AddListener(Exit);
             hostButton.onClick.AddListener(() => session.Host(PlayerProfile.Name));
             joinButton.onClick.AddListener(() => Open(joinPanel));
@@ -47,6 +50,10 @@ namespace JetpackShooter
             // The Back button of an Android phone arrives as Escape.
             if (Keyboard.current == null || !Keyboard.current.escapeKey.wasPressedThisFrame) return;
             if (joinPanel.activeSelf) LeaveJoin();
+            else if (controls.gameObject.activeSelf)
+            {
+                if (!controls.GoBack()) Open(homePanel);
+            }
             else if (localGamePanel.activeSelf) Open(homePanel);
         }
 
@@ -59,7 +66,7 @@ namespace JetpackShooter
         void OnRoomChanged()
         {
             if (room.State != RoomState.Closed) Show(lobbyPanel);
-            else if (lobbyPanel.activeSelf || !(localGamePanel.activeSelf || joinPanel.activeSelf)) Show(homePanel);
+            else if (lobbyPanel.activeSelf || !(localGamePanel.activeSelf || joinPanel.activeSelf || controls.gameObject.activeSelf)) Show(homePanel);
         }
 
         void ShowNotice()
@@ -86,6 +93,7 @@ namespace JetpackShooter
             localGamePanel.SetActive(panel == localGamePanel);
             joinPanel.SetActive(panel == joinPanel);
             lobbyPanel.SetActive(panel == lobbyPanel);
+            controls.gameObject.SetActive(panel == controls.gameObject);
         }
 
         static void Exit()

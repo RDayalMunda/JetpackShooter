@@ -9,6 +9,7 @@ namespace JetpackShooter
     /// <see cref="Match"/> decides when and where fighters spawn.
     /// </summary>
     [RequireComponent(typeof(Health), typeof(PlayerController), typeof(PlayerCombat))]
+    [RequireComponent(typeof(Blindness))]
     public class Fighter : MonoBehaviour
     {
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
@@ -46,6 +47,7 @@ namespace JetpackShooter
         public bool IsRemote { get; private set; }
         public Health Health { get; private set; }
         public PlayerCombat Combat => combat;
+        public Blindness Blindness { get; private set; }
         public string DisplayName { get => displayName; set => displayName = value; }
         /// <summary>Zero means no team, so everyone else is an enemy.</summary>
         public int Team { get; set; }
@@ -70,6 +72,7 @@ namespace JetpackShooter
         void Awake()
         {
             Health = GetComponent<Health>();
+            Blindness = GetComponent<Blindness>();
             controller = GetComponent<PlayerController>();
             combat = GetComponent<PlayerCombat>();
             interaction = GetComponent<PlayerInteraction>();
@@ -157,6 +160,7 @@ namespace JetpackShooter
             IsInPlay = false;
             SetMoving(false);
             hitbox.enabled = false;
+            Blindness.Clear();
             combat.StopAiming();
             if (interaction != null) interaction.Cancel();
             visuals.SetActive(false);

@@ -92,11 +92,7 @@ namespace JetpackShooter
         void Remember(RoomMessage message, string address)
         {
             FoundRoom room = rooms.Find(known => known.Message.RoomId == message.RoomId);
-            if (room == null)
-            {
-                rooms.Add(room = new FoundRoom { Address = address });
-                Debug.Log($"Found \"{message.RoomName}\" at {address}, version {message.Version}");
-            }
+            if (room == null) rooms.Add(room = new FoundRoom { Address = address });
             room.Message = message;
             room.LastSeen = Time.unscaledTime;
             Changed?.Invoke();

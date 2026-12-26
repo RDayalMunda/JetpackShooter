@@ -11,6 +11,7 @@ namespace JetpackShooter
     public class BotBrain : MonoBehaviour, IPlayerCommandSource
     {
         const float ThinkInterval = 0.15f;
+        const float LookAwaySeconds = 1.9f; // a little longer than the fuse of a flash grenade
 
         [Header("Skill")]
         [SerializeField] float sightDistance = 45f;
@@ -53,7 +54,7 @@ namespace JetpackShooter
         Match match;
         BotSkill skill;
         Vector3 goal, heading, progressFrom, aimOffset;
-        float yaw, pitch, seenFor, thinkLeft, goalLeft, progressLeft, detourLeft, strafeLeft, burstLeft, grenadeLeft, hopLeft;
+        float yaw, pitch, seenFor, thinkLeft, goalLeft, progressLeft, detourLeft, strafeLeft, burstLeft, grenadeLeft, hopLeft, lookAwayLeft;
         float strafe = 1f;
         bool seesTarget, climbing, firing, triggerDown;
 
@@ -84,7 +85,7 @@ namespace JetpackShooter
             wanted = null;
             wantedPack = null;
             seesTarget = climbing = firing = false;
-            seenFor = thinkLeft = goalLeft = detourLeft = hopLeft = 0f;
+            seenFor = thinkLeft = goalLeft = detourLeft = hopLeft = lookAwayLeft = 0f;
             progressLeft = 1f;
             progressFrom = motor.State.Position;
             grenadeLeft = Random.Range(2f, skill.secondsBetweenGrenades);
@@ -121,6 +122,7 @@ namespace JetpackShooter
 
         void LookForTarget()
         {
+            bool blind = self.Blindness.CannotSee;
             Fighter nearest = null;
             Fighter nearestVisible = null;
             float nearestDistance = float.MaxValue, nearestVisibleDistance = sightDistance;
@@ -133,7 +135,7 @@ namespace JetpackShooter
                     nearestDistance = distance;
                     nearest = other;
                 }
-                if (distance < nearestVisibleDistance && !other.IsProtected && CanSee(other, distance))
+                if (!blind && distance < nearestVisibleDistance && !other.IsProtected && CanSee(other, distance))
                 {
                     nearestVisibleDistance = distance;
                     nearestVisible = other;
@@ -181,7 +183,7 @@ namespace JetpackShooter
         bool Wants(Pickup item)
         {
             if (!item.isActiveAndEnabled) return false;
-            if (!item.IsGun) return combat.Grenades < wantedGrenades;
+            if (!item.IsGun) return combat.Grenades.Total < wantedGrenades;
             WeaponDefinition weapon = item.Gun.Definition;
             int slot = combat.SlotOf(weapon);
             return slot >= 0 ? combat.GunIn(slot).Total < weapon.FullSupply / 2 : weapon.worth > Worth(WorstSlot());
@@ -235,10 +237,15 @@ namespace JetpackShooter
         void Aim(float dt)
         {
             Vector3 direction = heading;
+            lookAwayLeft -= dt;
             bool grabbing = IsFetchingItem && (wanted.transform.position - motor.State.Position).sqrMagnitude < 6f;
             if (grabbing)
             {
                 direction = wanted.Center - motor.EyePosition;
+            }
+            else if (seesTarget && lookAwayLeft > 0f)
+            {
+                direction = motor.EyePosition - target.ChestPosition;
             }
             else if (seesTarget)
             {
@@ -285,8 +292,18 @@ namespace JetpackShooter
             if (grenadeLeft <= 0f && onTarget && seenFor > 1f && distance > grenadeDistance.x && distance < grenadeDistance.y)
             {
                 grenadeLeft = skill.secondsBetweenGrenades * Random.Range(0.8f, 1.4f);
-                command.ThrowGrenade = true;
+                ThrowGrenade(ref command);
             }
+        }
+
+        void ThrowGrenade(ref PlayerCommand command)
+        {
+            GrenadeSet left = combat.Grenades;
+            if (left.Total == 0) return;
+            bool flash = left.Frags == 0 || (left.Flashes > 0 && Random.value < 0.5f);
+            command.SwitchGrenade = combat.SelectedGrenade != (flash ? GrenadeKind.Flash : GrenadeKind.Frag);
+            command.ThrowGrenade = true;
+            if (flash) lookAwayLeft = LookAwaySeconds;
         }
 
         void ChooseHeading()

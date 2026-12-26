@@ -14,7 +14,7 @@ namespace JetpackShooter
 
         [Tooltip("Turns slowly while floating. The gun's model is put in here.")]
         [SerializeField] Transform display;
-        [SerializeField] GameObject grenadeModel;
+        [SerializeField] GameObject fragModel, flashModel;
         [Tooltip("The shape that hits the floor.")]
         [SerializeField] BoxCollider shape;
         [SerializeField] Vector3 grenadeSize = new Vector3(0.55f, 0.24f, 0.24f);
@@ -32,7 +32,7 @@ namespace JetpackShooter
         public ushort Id { get; set; }
         public bool IsGun => gun.Definition != null;
         public Gun Gun => gun;
-        public int Grenades { get; private set; }
+        public GrenadeSet Grenades { get; private set; }
         /// <summary>The spawner circle that offers it, or null when someone dropped it.</summary>
         public SpawnerCircle Circle { get; private set; }
         public bool IsOnCircle => Circle != null;
@@ -46,17 +46,16 @@ namespace JetpackShooter
             body = GetComponent<Rigidbody>();
         }
 
-        /// <summary>Set one of the two: a gun, or a number of grenades.</summary>
-        public void Show(PickupField owner, Gun newGun, int grenades, float seconds, SpawnerCircle circle)
+        /// <summary>Set one of the two: a gun, or some grenades.</summary>
+        public void Show(PickupField owner, Gun newGun, GrenadeSet grenades, float seconds, SpawnerCircle circle)
         {
             field = owner;
             gun = newGun;
-            Grenades = grenades;
+            ShowGrenades(grenades);
             secondsLeft = seconds;
             Circle = circle;
 
             if (gunModel != null) Destroy(gunModel);
-            grenadeModel.SetActive(!IsGun);
             Vector3 size = grenadeSize;
             if (IsGun) gunModel = WeaponModel.Create(gun.Definition, display, out size);
 
@@ -88,10 +87,17 @@ namespace JetpackShooter
         }
 
         /// <summary>Shows what the host says is left.</summary>
-        public void SetContent(Gun left, int grenades)
+        public void SetContent(Gun left, GrenadeSet grenades)
         {
             gun = left;
+            ShowGrenades(grenades);
+        }
+
+        void ShowGrenades(GrenadeSet grenades)
+        {
             Grenades = grenades;
+            fragModel.SetActive(grenades.Frags > 0);
+            flashModel.SetActive(grenades.Flashes > 0);
         }
 
         void SetFalling(bool falling)
@@ -136,7 +142,7 @@ namespace JetpackShooter
             PickupField owner = field;
             owner.Remove(this);
             Vector3 ahead = user.transform.forward;
-            owner.Drop(old, 0, user.transform.position + Vector3.up * 1.1f + ahead * 0.3f, ahead * 2.2f + Vector3.up, user.IsStartingWeapon(old.Definition));
+            owner.Drop(old, default, user.transform.position + Vector3.up * 1.1f + ahead * 0.3f, ahead * 2.2f + Vector3.up, user.IsStartingWeapon(old.Definition));
         }
 
         /// <summary>Gives whatever can be taken without asking: bullets for the same gun, or grenades.</summary>
@@ -155,10 +161,11 @@ namespace JetpackShooter
             }
             else
             {
-                int taken = user.AddGrenades(Grenades);
-                Grenades -= taken;
-                if (Grenades <= 0) field.Remove(this);
-                else if (taken > 0) field.ReportChanged(this);
+                GrenadeSet taken = user.AddGrenades(Grenades);
+                if (taken.Total == 0) return;
+                ShowGrenades(Grenades - taken);
+                if (Grenades.Total == 0) field.Remove(this);
+                else field.ReportChanged(this);
             }
         }
     }

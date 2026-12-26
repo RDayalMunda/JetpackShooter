@@ -20,7 +20,6 @@ namespace JetpackShooter
         void Awake()
         {
             area = (RectTransform)transform;
-            restPosition = stick.localPosition;
         }
 
         void OnDisable() => Release();
@@ -28,6 +27,7 @@ namespace JetpackShooter
         public void OnPointerDown(PointerEventData eventData)
         {
             if (held || !ToLocal(eventData, out Vector2 point)) return;
+            restPosition = stick.localPosition;
             held = true;
             finger = eventData.pointerId;
             stick.localPosition = point;
@@ -39,18 +39,20 @@ namespace JetpackShooter
         {
             if (!held || eventData.pointerId != finger || !ToLocal(eventData, out Vector2 point)) return;
             float radius = stick.rect.width * 0.5f;
-            Vector2 offset = Vector2.ClampMagnitude((point - (Vector2)stick.localPosition) / radius, 1f);
+            // The player may have resized the stick.
+            Vector2 offset = Vector2.ClampMagnitude((point - (Vector2)stick.localPosition) / (radius * stick.localScale.x), 1f);
             knob.anchoredPosition = offset * radius;
             Value = offset.magnitude < deadZone ? Vector2.zero : offset;
         }
 
         public void OnPointerUp(PointerEventData eventData)
         {
-            if (held && eventData.pointerId == finger) Release();
+            if (eventData.pointerId == finger) Release();
         }
 
         void Release()
         {
+            if (!held) return;
             held = false;
             Value = Vector2.zero;
             knob.anchoredPosition = Vector2.zero;

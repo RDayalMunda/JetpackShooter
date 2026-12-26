@@ -3,7 +3,7 @@ using UnityEngine;
 namespace JetpackShooter
 {
     /// <summary>
-    /// Bounces off surfaces, then explodes when its fuse runs out. The host's copy decides where
+    /// Bounces off surfaces, then goes off when its fuse runs out. The host's copy decides where
     /// that is and who gets hurt. The other copies wait for its answer.
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]
@@ -12,12 +12,15 @@ namespace JetpackShooter
         const float MaxWait = 2f;
         static readonly Vector3 LineOfSightLift = Vector3.up * 0.2f;
 
+        [SerializeField] GrenadeKind kind;
         [SerializeField] float fuseSeconds = 2.5f;
+        [SerializeField] GameObject explosionPrefab;
+
+        [Header("Frag only")]
         [SerializeField] float radius = 6f;
         [SerializeField] float maxDamage = 130f;
         [Tooltip("The speed it gives the body of someone it kills at close range.")]
         [SerializeField] float maxPush = 9f;
-        [SerializeField] GameObject explosionPrefab;
 
         readonly Collider[] hits = new Collider[32];
         Rigidbody body;
@@ -72,6 +75,13 @@ namespace JetpackShooter
         void Explode()
         {
             Vector3 center = transform.position;
+            if (kind == GrenadeKind.Frag) HurtEveryoneNear(center);
+            owner.Combat.Match.ReportExplosion(owner, kind, Number, center);
+            owner.Combat.Explode(kind, Number, center);
+        }
+
+        void HurtEveryoneNear(Vector3 center)
+        {
             int count = Physics.OverlapSphereNonAlloc(center, radius, hits, Layers.Solid, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
@@ -93,8 +103,6 @@ namespace JetpackShooter
                 };
                 owner.Combat.Match.Strike(owner, health, info, AttackKind.Grenade);
             }
-            owner.Combat.Match.ReportExplosion(owner, Number, center);
-            owner.Combat.Explode(Number, center);
         }
     }
 }

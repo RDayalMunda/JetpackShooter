@@ -40,8 +40,6 @@ namespace JetpackShooter
         public NetworkRoom Link { get; set; }
         public NetworkMatch MatchLink => Link != null ? Link.GetComponent<NetworkMatch>() : null;
         public bool IsConnecting { get; private set; }
-        /// <summary>How long a message to the host and back takes.</summary>
-        public ulong RoundTripMilliseconds => manager.IsConnectedClient ? transport.GetCurrentRtt(NetworkManager.ServerClientId) : 0;
         /// <summary>Why the last room could not be entered, or ended. Empty when there is nothing to say.</summary>
         public string Notice { get; private set; } = "";
 
@@ -81,7 +79,6 @@ namespace JetpackShooter
             if (starting != null) StopCoroutine(starting);
             starting = null;
             leaving = true;
-            Debug.Log("Leaving the room");
             if (manager.IsServer)
             {
                 foreach (ulong id in new List<ulong>(manager.ConnectedClientsIds))
@@ -120,14 +117,12 @@ namespace JetpackShooter
             }
             room.Open(NetworkManager.ServerClientId, playerName);
             Instantiate(linkPrefab).Spawn();
-            Debug.Log($"Hosting \"{room.RoomName}\" at {room.Address}");
             Say("", false);
         }
 
         IEnumerator StartJoining(string address, string playerName)
         {
             yield return WaitUntilIdle();
-            Debug.Log($"Joining {address}");
             transport.SetConnectionData(address, Port);
             manager.NetworkConfig.ConnectionData = Greeting(playerName);
             starting = null;
@@ -151,7 +146,6 @@ namespace JetpackShooter
                 response.Approved = true;
                 arriving[request.ClientNetworkId] = PlayerProfile.Clean(greeting[1]);
             }
-            Debug.Log($"Player {request.ClientNetworkId} asks to join: {(response.Approved ? "let in" : response.Reason)}");
         }
 
         void OnConnected(ulong id)
@@ -162,7 +156,6 @@ namespace JetpackShooter
                 return;
             }
             wasInRoom = true;
-            Debug.Log($"Joined as player {id}");
             Say("", false);
         }
 
@@ -172,13 +165,11 @@ namespace JetpackShooter
             {
                 arriving.Remove(id);
                 if (leaving || id == NetworkManager.ServerClientId) return;
-                Debug.Log($"Player {id} left");
                 if (MatchLink != null) MatchLink.RemovePlayer(id);
                 room.Remove(id);
                 return;
             }
             if (leaving) return;
-            Debug.Log($"Disconnected: {manager.DisconnectReason}");
             Say(ReasonForGuest(), false);
             End();
         }

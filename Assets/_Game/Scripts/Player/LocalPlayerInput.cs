@@ -16,11 +16,12 @@ namespace JetpackShooter
         [SerializeField] float touchSensitivity = 160f;
 
         InputActionMap map;
-        InputAction move, look, jump, crouch, fire, aim, reload, grenade, interact, slot1, slot2;
-        bool jumpTapped, fireTapped, reloadTapped, grenadeTapped, interactTapped;
+        InputAction move, look, jump, crouch, fire, aim, reload, grenade, switchGrenade, interact, slot1, slot2;
+        bool jumpTapped, fireTapped, reloadTapped, grenadeTapped, switchGrenadeTapped, interactTapped;
         bool ignoreFireUntilReleased;
         bool swapTapped, usingTouch, blocked;
         int selectedSlot;
+        float mouseLook, touchLook;
 
         public float Yaw { get; set; }
         public float Pitch { get; set; }
@@ -65,10 +66,15 @@ namespace JetpackShooter
             aim = map.FindAction("Aim", true);
             reload = map.FindAction("Reload", true);
             grenade = map.FindAction("Grenade", true);
+            switchGrenade = map.FindAction("SwitchGrenade", true);
             interact = map.FindAction("Interact", true);
             slot1 = map.FindAction("Previous", true);
             slot2 = map.FindAction("Next", true);
             Yaw = transform.eulerAngles.y;
+
+            ControlSettings.LoadKeys(actions);
+            mouseLook = mouseSensitivity * ControlSettings.MouseLook;
+            touchLook = touchSensitivity * ControlSettings.TouchLook;
         }
 
         void OnEnable()
@@ -105,6 +111,7 @@ namespace JetpackShooter
             fireTapped |= fire.WasPressedThisFrame() && CanFireWithDevice;
             reloadTapped |= reload.WasPressedThisFrame();
             grenadeTapped |= grenade.WasPressedThisFrame();
+            switchGrenadeTapped |= switchGrenade.WasPressedThisFrame();
             interactTapped |= interact.WasPressedThisFrame();
             if (slot1.WasPressedThisFrame()) selectedSlot = 1;
             if (slot2.WasPressedThisFrame()) selectedSlot = 2;
@@ -116,6 +123,7 @@ namespace JetpackShooter
             fireTapped |= touch.ConsumeFireTap();
             reloadTapped |= touch.ConsumeReloadTap();
             grenadeTapped |= touch.ConsumeGrenadeTap();
+            switchGrenadeTapped |= touch.ConsumeSwitchGrenadeTap();
             interactTapped |= touch.ConsumeInteractTap();
             swapTapped |= touch.ConsumeSwapTap();
         }
@@ -137,14 +145,14 @@ namespace JetpackShooter
         {
             if (usingTouch)
             {
-                Turn(touch.ConsumeLook() * touchSensitivity);
+                Turn(touch.ConsumeLook() * touchLook);
                 return;
             }
 
             bool usingStick = look.activeControl != null && look.activeControl.device is Gamepad;
             if (!usingStick && Cursor.lockState != CursorLockMode.Locked) return;
 
-            Turn(look.ReadValue<Vector2>() * (usingStick ? stickSensitivity * Time.deltaTime : mouseSensitivity));
+            Turn(look.ReadValue<Vector2>() * (usingStick ? stickSensitivity * Time.deltaTime : mouseLook));
         }
 
         void Turn(Vector2 delta)
@@ -168,6 +176,7 @@ namespace JetpackShooter
                 Fire = (fire.IsPressed() && CanFireWithDevice) || fireTapped || (usingTouch && touch.FireHeld),
                 Reload = reloadTapped,
                 ThrowGrenade = grenadeTapped,
+                SwitchGrenade = switchGrenadeTapped,
                 Interact = interactTapped,
                 InteractHeld = interact.IsPressed() || interactTapped || (usingTouch && touch.InteractHeld),
                 Aim = aim.IsPressed() || (usingTouch && touch.Aiming),
@@ -189,7 +198,7 @@ namespace JetpackShooter
 
         void ForgetPresses()
         {
-            jumpTapped = fireTapped = reloadTapped = grenadeTapped = interactTapped = swapTapped = false;
+            jumpTapped = fireTapped = reloadTapped = grenadeTapped = switchGrenadeTapped = interactTapped = swapTapped = false;
             selectedSlot = 0;
         }
 

@@ -31,8 +31,11 @@ namespace JetpackShooter
         [SerializeField] float secondsBetweenMelee = 0.7f;
 
         [Header("Grenades")]
-        [SerializeField] Grenade grenadePrefab;
-        [SerializeField] int startingGrenades = 0;
+        [SerializeField] Grenade fragPrefab;
+        [SerializeField] Grenade flashPrefab;
+        [Tooltip("What a new life begins with.")]
+        [SerializeField] GrenadeSet firstGrenades = new GrenadeSet(2, 1);
+        [Tooltip("Both kinds together.")]
         [SerializeField] int maxGrenades = 5;
         [SerializeField] float throwSpeed = 16f;
         [SerializeField] float secondsBetweenThrows = 0.6f;
@@ -67,8 +70,9 @@ namespace JetpackShooter
         public int Ammo => guns[CurrentSlot].Loaded;
         /// <summary>Spare bullets that reloading draws from.</summary>
         public int Reserve => guns[CurrentSlot].Spare;
-        public int Grenades { get; private set; }
-        public int MaxGrenades => maxGrenades;
+        public GrenadeSet Grenades { get; private set; }
+        /// <summary>The kind that is thrown next.</summary>
+        public GrenadeKind SelectedGrenade { get; private set; }
         public bool IsReloading => reloadLeft > 0f;
         /// <summary>True when neither gun has a bullet left, so firing becomes a melee hit.</summary>
         public bool IsOutOfAmmo => guns[0].IsEmpty && guns[1].IsEmpty;
@@ -95,7 +99,8 @@ namespace JetpackShooter
         public void ResetLoadout()
         {
             for (int i = 0; i < SlotCount; i++) guns[i] = Gun.Full(startingWeapons[i]);
-            Grenades = startingGrenades;
+            Grenades = firstGrenades;
+            SelectedGrenade = GrenadeKind.Frag;
             CurrentSlot = 0;
             GiftCount = 0;
             cooldown = reloadLeft = switchLeft = throwCooldown = 0f;
@@ -127,11 +132,11 @@ namespace JetpackShooter
             return taken;
         }
 
-        /// <summary>Returns how many grenades were taken.</summary>
-        public int AddGrenades(int count)
+        /// <summary>Returns which grenades were taken.</summary>
+        public GrenadeSet AddGrenades(GrenadeSet offered)
         {
-            int taken = Mathf.Clamp(count, 0, maxGrenades - Grenades);
-            if (taken > 0) Give(new Gift { Kind = GiftKind.Grenades, Amount = taken });
+            GrenadeSet taken = offered.Limit(maxGrenades - Grenades.Total);
+            if (taken.Total > 0) Give(new Gift { Kind = GiftKind.Grenades, Grenades = taken });
             return taken;
         }
 
@@ -159,7 +164,8 @@ namespace JetpackShooter
                     guns[gift.Slot].Spare += gift.Amount;
                     break;
                 case GiftKind.Grenades:
-                    Grenades = Mathf.Min(maxGrenades, Grenades + gift.Amount);
+                    Grenades += gift.Grenades;
+                    SkipMissingGrenade();
                     break;
                 case GiftKind.Gun:
                     guns[gift.Slot] = gift.Gun;
@@ -172,7 +178,7 @@ namespace JetpackShooter
         public void AwaitGun() => BeginSwitch();
 
         /// <summary>Shows what someone on another device carries.</summary>
-        public void Mirror(Gun first, Gun second, int slot, int grenades)
+        public void Mirror(Gun first, Gun second, int slot, GrenadeSet grenades)
         {
             guns[0] = first;
             guns[1] = second;
@@ -193,6 +199,7 @@ namespace JetpackShooter
 
             if (command.SelectSlot > 0) SelectSlot(command.SelectSlot - 1);
             else if (command.SwapWeapon) SelectSlot((CurrentSlot + 1) % SlotCount);
+            if (command.SwitchGrenade) SwitchGrenade();
             if (command.ThrowGrenade) TryThrow();
 
             WeaponDefinition weapon = CurrentWeapon;
@@ -295,23 +302,38 @@ namespace JetpackShooter
             Attacked?.Invoke();
         }
 
+        void SwitchGrenade()
+        {
+            GrenadeKind other = SelectedGrenade == GrenadeKind.Frag ? GrenadeKind.Flash : GrenadeKind.Frag;
+            if (Grenades[other] > 0) SelectedGrenade = other;
+        }
+
+        void SkipMissingGrenade()
+        {
+            if (Grenades[SelectedGrenade] == 0) SwitchGrenade();
+        }
+
         void TryThrow()
         {
-            if (Grenades <= 0 || throwCooldown > 0f) return;
-            Grenades--;
+            GrenadeKind kind = SelectedGrenade;
+            if (Grenades[kind] <= 0 || throwCooldown > 0f) return;
+            Grenades -= GrenadeSet.One(kind);
+            SkipMissingGrenade();
             throwCooldown = secondsBetweenThrows;
 
             Quaternion aim = motor.AimRotation;
             Vector3 velocity = aim * Quaternion.Euler(-8f, 0f, 0f) * Vector3.forward * throwSpeed + motor.State.Velocity * 0.5f;
             Vector3 from = SpawnPoint(new Vector3(-0.2f, -0.1f, 0.6f));
-            Throw(++throwCount, from, velocity);
-            Match.ReportThrow(fighter, throwCount, from, velocity);
+            Throw(kind, ++throwCount, from, velocity);
+            Match.ReportThrow(fighter, kind, throwCount, from, velocity);
         }
 
+        Grenade PrefabOf(GrenadeKind kind) => kind == GrenadeKind.Frag ? fragPrefab : flashPrefab;
+
         /// <summary>The number tells this character's grenades apart when one of them explodes.</summary>
-        public void Throw(byte number, Vector3 from, Vector3 velocity)
+        public void Throw(GrenadeKind kind, byte number, Vector3 from, Vector3 velocity)
         {
-            var grenade = pool.Get(grenadePrefab.gameObject, from, Quaternion.LookRotation(velocity)).GetComponent<Grenade>();
+            var grenade = pool.Get(PrefabOf(kind).gameObject, from, Quaternion.LookRotation(velocity)).GetComponent<Grenade>();
             flying.Add(grenade);
             grenade.Launch(fighter, pool, number, velocity);
             Attacked?.Invoke();
@@ -320,12 +342,13 @@ namespace JetpackShooter
         /// <summary>Called by a grenade that is gone.</summary>
         public void Forget(Grenade grenade) => flying.Remove(grenade);
 
-        /// <summary>Shows an explosion where the host says it was, because grenades can bounce differently here.</summary>
-        public void Explode(byte number, Vector3 center)
+        /// <summary>Shows an explosion, and blinds whoever looks at a flash, where the host says it was, because grenades can bounce differently here.</summary>
+        public void Explode(GrenadeKind kind, byte number, Vector3 center)
         {
             Grenade grenade = flying.Find(candidate => candidate.Number == number);
             if (grenade != null) grenade.Vanish();
-            pool.Get(grenadePrefab.ExplosionPrefab, center, Quaternion.identity);
+            pool.Get(PrefabOf(kind).ExplosionPrefab, center, Quaternion.identity);
+            if (kind == GrenadeKind.Flash) Match.Flash(center);
         }
 
         /// <summary>What the crosshair is on, so bullets from the gun land where the player looks.</summary>

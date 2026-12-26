@@ -27,7 +27,8 @@ namespace JetpackShooter
         public Gun Gun;
         /// <summary>Where the gun goes, or whose bullets these are.</summary>
         public int Slot;
-        /// <summary>Bullets or grenades.</summary>
+        /// <summary>Bullets.</summary>
         public int Amount;
+        public GrenadeSet Grenades;
     }
 }

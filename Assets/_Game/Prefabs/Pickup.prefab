@@ -103,7 +103,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: JetpackShooter::JetpackShooter.Pickup
   display: {fileID: 2553216393524633466}
-  grenadeModel: {fileID: 1245373445848765399}
+  fragModel: {fileID: 6566276184998388350}
+  flashModel: {fileID: 8637053836284971575}
   shape: {fileID: 2778808975463585215}
   grenadeSize: {x: 0.55, y: 0.24, z: 0.24}
   turnSpeed: 70
@@ -232,7 +233,7 @@ GameObject:
   - component: {fileID: 4812486351050491043}
   - component: {fileID: 3078943189102164086}
   m_Layer: 0
-  m_Name: Grenade
+  m_Name: Frag
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -260,7 +261,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6566276184998388350}
-  m_Mesh: {fileID: 7599063895238610546, guid: 0ad5d0f7edd010b4d989ec7b2d314fd8, type: 3}
+  m_Mesh: {fileID: 852821876758005855, guid: 05ab65dbb56c9c049b0b7660a5f68fc1, type: 3}
 --- !u!23 &3078943189102164086
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -286,7 +287,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: -6538903991835684241, guid: 0ad5d0f7edd010b4d989ec7b2d314fd8, type: 3}
+  - {fileID: -6538903991835684241, guid: 05ab65dbb56c9c049b0b7660a5f68fc1, type: 3}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -322,7 +323,7 @@ GameObject:
   - component: {fileID: 4528913598772640370}
   - component: {fileID: 5073624510432069020}
   m_Layer: 0
-  m_Name: Grenade
+  m_Name: Flash
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

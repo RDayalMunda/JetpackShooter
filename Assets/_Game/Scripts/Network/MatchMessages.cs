@@ -14,7 +14,8 @@ namespace JetpackShooter
     public struct PackedLoadout : INetworkSerializeByMemcpy
     {
         public PackedGun First, Second;
-        public byte Slot, Grenades, GiftCount;
+        public GrenadeSet Grenades;
+        public byte Slot, GiftCount;
     }
 
     /// <summary>Where a fighter is and how they move, at one moment on the clock of whoever moves them.</summary>
@@ -156,6 +157,7 @@ namespace JetpackShooter
     public struct PackedGift : INetworkSerializeByMemcpy
     {
         public PackedGun Gun;
+        public GrenadeSet Grenades;
         public int Amount;
         public GiftKind Kind;
         public byte Slot;
@@ -169,8 +171,9 @@ namespace JetpackShooter
         public Vector3 Position, Velocity;
         public Quaternion Rotation;
         public PackedGun Gun;
+        public GrenadeSet Grenades;
         public ushort Id;
-        public byte Grenades, Circle, Falling;
+        public byte Circle, Falling;
     }
 
     /// <summary>The whole match as it is now, for someone who just came in.</summary>

@@ -12,13 +12,13 @@ namespace JetpackShooter
         [SerializeField] GameObject layout;
         [SerializeField] TouchStick moveStick;
         [SerializeField] TouchLookArea lookArea;
-        [SerializeField] TouchButton fire, jump, crouch, reload, grenade, swapWeapon, aim, interact, pause;
+        [SerializeField] TouchButton fire, leftFire, jump, crouch, reload, grenade, switchGrenade, swapWeapon, aim, interact, pause;
 
         bool crouching, aiming;
 
         public bool IsActive { get; private set; }
         public Vector2 Move => moveStick.Value;
-        public bool FireHeld => fire.IsHeld;
+        public bool FireHeld => fire.IsHeld || leftFire.IsHeld;
         public bool JumpHeld => jump.IsHeld;
         public bool Crouching => crouching;
         public bool Aiming => aiming;
@@ -42,10 +42,11 @@ namespace JetpackShooter
         }
 
         public Vector2 ConsumeLook() => lookArea.ConsumeDrag();
-        public bool ConsumeFireTap() => fire.ConsumeTap();
+        public bool ConsumeFireTap() => fire.ConsumeTap() | leftFire.ConsumeTap(); // both are always asked
         public bool ConsumeJumpTap() => jump.ConsumeTap();
         public bool ConsumeReloadTap() => reload.ConsumeTap();
         public bool ConsumeGrenadeTap() => grenade.ConsumeTap();
+        public bool ConsumeSwitchGrenadeTap() => switchGrenade.ConsumeTap();
         public bool ConsumeSwapTap() => swapWeapon.ConsumeTap();
         public bool ConsumePauseTap() => pause.ConsumeTap();
         public bool ConsumeInteractTap() => interact.ConsumeTap();
