@@ -1361,8 +1361,8 @@ MonoBehaviour:
   jetpackAcceleration: 40
   jetpackMaxRiseSpeed: 8
   maxFuel: 2.5
-  groundRefuelRate: 1.6
-  airRefuelRate: 0.32
+  groundRefuelRate: 0.83
+  airRefuelRate: 0.17
   refuelDelay: 3
   jetpackDelayAfterJump: 0.2
   dashSpeed: 18

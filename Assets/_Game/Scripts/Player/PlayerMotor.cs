@@ -29,10 +29,10 @@ namespace JetpackShooter
         [Tooltip("Seconds of thrust in a full tank.")]
         [SerializeField] float maxFuel = 2.5f;
         [Tooltip("Seconds of thrust regained per second on the ground.")]
-        [SerializeField] float groundRefuelRate = 1.6f;
+        [SerializeField] float groundRefuelRate = 0.83f;
         [Tooltip("Seconds of thrust regained per second in the air.")]
-        [SerializeField] float airRefuelRate = 0.32f;
-        [Tooltip("Seconds after flying before the tank fills again. A dash does not count.")]
+        [SerializeField] float airRefuelRate = 0.17f;
+        [Tooltip("Seconds after flying or dashing before the tank fills again.")]
         [SerializeField] float refuelDelay = 3f;
         [Tooltip("How long jump must stay held after a jump before the jetpack fires.")]
         [SerializeField] float jetpackDelayAfterJump = 0.2f;
@@ -149,7 +149,7 @@ namespace JetpackShooter
         void Dash(in PlayerCommand command, float dt)
         {
             state.JetpackActive = false;
-            Refuel(dt);
+            state.RefuelDelay = refuelDelay;
             state.Velocity = state.DashVelocity;
             // Follows the ground down a ramp.
             if (state.Grounded && state.DashVelocity.y <= 0f) state.Velocity.y = -GroundStickSpeed;
