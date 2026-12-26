@@ -11115,15 +11115,14 @@ MonoBehaviour:
   jetpackAcceleration: 40
   jetpackMaxRiseSpeed: 8
   maxFuel: 2.5
-  groundRefuelRate: 2
-  airRefuelRate: 0.4
-  refuelDelay: 0.4
+  groundRefuelRate: 1.6
+  airRefuelRate: 0.32
+  refuelDelay: 3
   jetpackDelayAfterJump: 0.2
   dashSpeed: 18
   dashSeconds: 0.2
   dashFuelCost: 0.25
   dashCooldown: 0.5
-  dashRefuelDelay: 1
   standHeight: 1.8
   crouchHeight: 1.1
   crouchTransitionSpeed: 6
@@ -11280,6 +11279,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: JetpackShooter::JetpackShooter.Health
   max: 100
+  healDelay: 3
+  healPerSecond: 5
 --- !u!114 &1476077271
 MonoBehaviour:
   m_ObjectHideFlags: 0

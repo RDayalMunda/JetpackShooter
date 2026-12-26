@@ -15,6 +15,11 @@ namespace JetpackShooter
     public class Health : MonoBehaviour
     {
         [SerializeField] float max = 100f;
+        [Tooltip("Seconds without damage before health comes back by itself.")]
+        [SerializeField] float healDelay = 3f;
+        [SerializeField] float healPerSecond = 5f;
+
+        float healWait;
 
         public event Action<DamageInfo> Damaged;
         public event Action<DamageInfo> Died;
@@ -27,8 +32,23 @@ namespace JetpackShooter
 
         void Awake() => Current = max;
 
+        /// <summary>
+        /// Every device counts this for itself. They agree, because each hit from the host brings
+        /// the exact health and starts the wait again.
+        /// </summary>
+        void Update()
+        {
+            if (!IsAlive || Current >= max) return;
+            healWait -= Time.deltaTime;
+            if (healWait <= 0f) Current = Mathf.Min(max, Current + healPerSecond * Time.deltaTime);
+        }
+
         public void ResetToFull() => Current = max;
-        public void Set(float health) => Current = health;
+        public void Set(float health)
+        {
+            Current = health;
+            healWait = healDelay;
+        }
 
         /// <summary>Dies whatever the circumstances, for example by falling out of the arena.</summary>
         public void Kill()
@@ -48,7 +68,7 @@ namespace JetpackShooter
         /// <summary>Shows damage that the host has already decided on.</summary>
         public void Apply(in DamageInfo damage, float healthLeft)
         {
-            Current = healthLeft;
+            Set(healthLeft);
             Damaged?.Invoke(damage);
             if (!IsAlive) Died?.Invoke(damage);
         }

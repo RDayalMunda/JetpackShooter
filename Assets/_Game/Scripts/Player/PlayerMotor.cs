@@ -29,10 +29,11 @@ namespace JetpackShooter
         [Tooltip("Seconds of thrust in a full tank.")]
         [SerializeField] float maxFuel = 2.5f;
         [Tooltip("Seconds of thrust regained per second on the ground.")]
-        [SerializeField] float groundRefuelRate = 2f;
+        [SerializeField] float groundRefuelRate = 1.6f;
         [Tooltip("Seconds of thrust regained per second in the air.")]
-        [SerializeField] float airRefuelRate = 0.4f;
-        [SerializeField] float refuelDelay = 0.4f;
+        [SerializeField] float airRefuelRate = 0.32f;
+        [Tooltip("Seconds after flying before the tank fills again. A dash does not count.")]
+        [SerializeField] float refuelDelay = 3f;
         [Tooltip("How long jump must stay held after a jump before the jetpack fires.")]
         [SerializeField] float jetpackDelayAfterJump = 0.2f;
 
@@ -43,8 +44,6 @@ namespace JetpackShooter
         [SerializeField, Range(0f, 1f)] float dashFuelCost = 0.25f;
         [Tooltip("Seconds after a dash before the next one can start.")]
         [SerializeField] float dashCooldown = 0.5f;
-        [Tooltip("Longer than after flying, so that dashing all the time is not a way to travel.")]
-        [SerializeField] float dashRefuelDelay = 1f;
 
         [Header("Body")]
         [SerializeField] float standHeight = 1.8f;
@@ -141,7 +140,6 @@ namespace JetpackShooter
             float cost = maxFuel * dashFuelCost;
             if (state.DashLeft > 0f || state.DashCooldown > 0f || state.Fuel < cost) return;
             state.Fuel -= cost;
-            state.RefuelDelay = dashRefuelDelay;
             state.DashVelocity = direction * dashSpeed;
             state.DashLeft = dashSeconds;
             state.DashCooldown = dashSeconds + dashCooldown;
@@ -151,6 +149,7 @@ namespace JetpackShooter
         void Dash(in PlayerCommand command, float dt)
         {
             state.JetpackActive = false;
+            Refuel(dt);
             state.Velocity = state.DashVelocity;
             // Follows the ground down a ramp.
             if (state.Grounded && state.DashVelocity.y <= 0f) state.Velocity.y = -GroundStickSpeed;
@@ -218,10 +217,15 @@ namespace JetpackShooter
                 return;
             }
 
-            if (state.RefuelDelay > 0f) state.RefuelDelay -= dt;
-            else state.Fuel = Mathf.Min(maxFuel, state.Fuel + (state.Grounded ? groundRefuelRate : airRefuelRate) * dt);
+            Refuel(dt);
 
             if (!state.Grounded) state.Velocity.y = Mathf.Max(state.Velocity.y - gravity * dt, -maxFallSpeed);
+        }
+
+        void Refuel(float dt)
+        {
+            if (state.RefuelDelay > 0f) state.RefuelDelay -= dt;
+            else state.Fuel = Mathf.Min(maxFuel, state.Fuel + (state.Grounded ? groundRefuelRate : airRefuelRate) * dt);
         }
 
         void Move(float dt)
