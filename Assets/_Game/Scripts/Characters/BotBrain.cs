@@ -59,12 +59,13 @@ namespace JetpackShooter
         Vector3 goal, heading, progressFrom, aimOffset;
         float yaw, pitch, seenFor, thinkLeft, goalLeft, progressLeft, detourLeft, strafeLeft, burstLeft, grenadeLeft, hopLeft, lookAwayLeft;
         float strafe = 1f;
-        bool seesTarget, climbing, firing, triggerDown;
+        bool isDummy, seesTarget, climbing, firing, triggerDown;
 
         /// <summary>Called by the match when it adds the bot, before the first spawn.</summary>
         public void Join(Match newMatch, BotDifficulty difficulty)
         {
             match = newMatch;
+            isDummy = difficulty == BotDifficulty.Dummy;
             skill = difficulty == BotDifficulty.Easy ? easy : difficulty == BotDifficulty.Hard ? hard : normal;
         }
 
@@ -96,6 +97,8 @@ namespace JetpackShooter
 
         public PlayerCommand NextCommand()
         {
+            if (isDummy) return new PlayerCommand { Yaw = yaw };
+
             float dt = PlayerController.TickInterval;
             thinkLeft -= dt;
             if (thinkLeft <= 0f)

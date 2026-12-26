@@ -84,7 +84,7 @@ namespace JetpackShooter
             bots.gameObject.SetActive(room.BotsEnabled);
             bots.Show(room.BotCount.ToString(), canChange && room.BotCount > 1, canChange && room.BotCount < room.MaxBots);
             difficulty.gameObject.SetActive(room.BotsEnabled);
-            difficulty.Show(room.Difficulty.ToString(), canChange && room.Difficulty > BotDifficulty.Easy, canChange && room.Difficulty < BotDifficulty.Hard);
+            difficulty.Show(room.Difficulty.ToString(), canChange && room.Difficulty > BotDifficulty.Dummy, canChange && room.Difficulty < BotDifficulty.Hard);
             botsToggle.interactable = canChange && room.MaxBots > 0;
             botsToggleLabel.text = room.BotsEnabled ? "On" : "Off";
 

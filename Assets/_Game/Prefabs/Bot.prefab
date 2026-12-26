@@ -1288,6 +1288,7 @@ GameObject:
   - component: {fileID: 7974303393393005936}
   - component: {fileID: 4530757717276769482}
   - component: {fileID: 4949804197733464171}
+  - component: {fileID: 4462460097392878497}
   m_Layer: 7
   m_Name: Bot
   m_TagString: Untagged
@@ -1415,6 +1416,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: JetpackShooter::JetpackShooter.BlockyBodyAnimator
   motor: {fileID: 8602186691903295896}
+  body: {fileID: 6624459946804833893}
   leftArm: {fileID: 2338341088739319500}
   rightArm: {fileID: 7781356314682145362}
   leftLeg: {fileID: 6247989601216134952}
@@ -1564,6 +1566,54 @@ MonoBehaviour:
   fullAngle: 50
   maxAngle: 110
   seconds: 3
+--- !u!114 &4462460097392878497
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5538182796249907464}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e631f0316aeef1499d00787239e5389, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: JetpackShooter::JetpackShooter.BodyShape
+  parts:
+  - block: {fileID: 3736430728624875464}
+    zone: 2
+  - block: {fileID: 3923900349344347020}
+    zone: 0
+  - block: {fileID: 7143574161276549025}
+    zone: 0
+  - block: {fileID: 2173918567050699976}
+    zone: 0
+  - block: {fileID: 4367878014806109070}
+    zone: 0
+  - block: {fileID: 7175869775777270410}
+    zone: 1
+  - block: {fileID: 8623692743912627032}
+    zone: 1
+  - block: {fileID: 4312767130701228641}
+    zone: 1
+  - block: {fileID: 429871462338003607}
+    zone: 1
+  - block: {fileID: 1625620547866430875}
+    zone: 1
+  - block: {fileID: 3777677788610641945}
+    zone: 1
+  - block: {fileID: 630002181824721573}
+    zone: 1
+  - block: {fileID: 923873724231948337}
+    zone: 1
+  - block: {fileID: 2445489815266156138}
+    zone: 1
+  - block: {fileID: 8206175792282638070}
+    zone: 1
+  - block: {fileID: 197896727383254024}
+    zone: 1
+  - block: {fileID: 4743119334368366041}
+    zone: 1
+  margin: 0.02
 --- !u!1 &5600872127241693036
 GameObject:
   m_ObjectHideFlags: 0

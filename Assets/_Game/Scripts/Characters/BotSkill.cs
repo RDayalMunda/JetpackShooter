@@ -3,7 +3,8 @@ using UnityEngine;
 
 namespace JetpackShooter
 {
-    public enum BotDifficulty { Easy, Normal, Hard }
+    /// <summary>Dummy only stands there, to try guns on.</summary>
+    public enum BotDifficulty { Dummy, Easy, Normal, Hard }
 
     /// <summary>What separates a weak bot from a strong one.</summary>
     [Serializable]

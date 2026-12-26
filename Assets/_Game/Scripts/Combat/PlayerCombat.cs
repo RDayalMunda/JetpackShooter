@@ -356,9 +356,9 @@ namespace JetpackShooter
         {
             Vector3 eye = motor.EyePosition;
             Vector3 forward = motor.AimRotation * Vector3.forward;
-            bool hit = Sight.Raycast(eye, forward, AimDistance, transform, out RaycastHit info);
+            bool hit = Sight.Bullet(Match.Fighters, eye, forward, AimDistance, fighter, out BulletHit info);
             // Very close targets would turn the bullet sideways, so aim a little beyond them.
-            return eye + forward * (hit ? Mathf.Max(info.distance, 2f) : AimDistance);
+            return eye + forward * (hit ? Mathf.Max(info.Distance, 2f) : AimDistance);
         }
 
         /// <summary>A point near the eyes, pulled back if a wall is in the way.</summary>

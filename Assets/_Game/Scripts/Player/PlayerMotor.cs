@@ -59,6 +59,8 @@ namespace JetpackShooter
 
         public PlayerState State => state;
         public float EyeOffset => eyeOffset;
+        /// <summary>How much lower than standing the head is, in meters.</summary>
+        public float CrouchDrop => standHeight - state.Height;
         public Vector3 EyePosition => state.Position + Vector3.up * (state.Height - eyeOffset);
         public Quaternion AimRotation => Quaternion.Euler(state.Pitch, state.Yaw, 0f);
         public float FuelFraction => maxFuel > 0f ? state.Fuel / maxFuel : 0f;

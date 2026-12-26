@@ -73,12 +73,12 @@ namespace JetpackShooter
             Vector3 direction = velocity.normalized;
             Vector3 from = transform.position;
             float left = velocity.magnitude * dt;
-            while (left > 0f && Sight.Raycast(from, direction, left, owner.transform, out RaycastHit hit))
+            while (left > 0f && Sight.Bullet(owner.Match.Fighters, from, direction, left, shooter, out BulletHit hit))
             {
                 Hit(hit, direction);
                 if (!TryPierce(hit, direction, out Vector3 exit))
                 {
-                    transform.position = hit.point;
+                    transform.position = hit.Point;
                     Finish();
                     return;
                 }
@@ -90,30 +90,31 @@ namespace JetpackShooter
             if (age >= lifetime) Finish();
         }
 
-        void Hit(RaycastHit hit, Vector3 direction)
+        void Hit(in BulletHit hit, Vector3 direction)
         {
-            if (hit.collider.TryGetComponent(out Health health))
+            if (hit.Victim != null)
             {
                 Vector3 push = direction * (minPush + damage * pushPerDamage);
-                var info = new DamageInfo { Amount = damage, Point = hit.point, Push = push, Attacker = owner.gameObject };
-                owner.Match.Strike(shooter, health, info, AttackKind.Bullet, weapon);
+                float amount = damage * BodyShape.DamageFactor(hit.Zone);
+                var info = new DamageInfo { Amount = amount, Point = hit.Point, Push = push, Attacker = owner.gameObject };
+                owner.Match.Strike(shooter, hit.Victim.Health, info, AttackKind.Bullet, weapon);
             }
-            pool.Get(impactPrefab, hit.point + hit.normal * 0.02f, Quaternion.LookRotation(hit.normal));
+            pool.Get(impactPrefab, hit.Point + hit.Normal * 0.02f, Quaternion.LookRotation(hit.Normal));
         }
 
         /// <summary>Finds where the bullet comes out of a wall, if the wall is thin enough.</summary>
-        bool TryPierce(RaycastHit hit, Vector3 direction, out Vector3 exit)
+        bool TryPierce(in BulletHit hit, Vector3 direction, out Vector3 exit)
         {
             exit = default;
-            if (wallsLeft <= 0 || hit.collider.TryGetComponent(out Health _)) return false;
+            if (wallsLeft <= 0 || hit.Wall == null) return false;
 
             // Looking back from behind the wall finds its far side. A thicker wall would contain
             // the starting point, and then there is nothing to find.
-            var back = new Ray(hit.point + direction * maxWallThickness, -direction);
-            if (!hit.collider.Raycast(back, out RaycastHit far, maxWallThickness)) return false;
+            var back = new Ray(hit.Point + direction * maxWallThickness, -direction);
+            if (!hit.Wall.Raycast(back, out RaycastHit far, maxWallThickness)) return false;
             exit = far.point + direction * 0.01f;
-            // Something else may stand directly behind it.
-            if (Physics.CheckSphere(exit, 0.004f, Layers.Solid, QueryTriggerInteraction.Ignore)) return false;
+            // Another wall may stand directly behind it.
+            if (Physics.CheckSphere(exit, 0.004f, Layers.Walls, QueryTriggerInteraction.Ignore)) return false;
 
             wallsLeft--;
             damage *= damageKept;

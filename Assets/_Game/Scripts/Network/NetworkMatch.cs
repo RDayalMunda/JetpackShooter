@@ -361,7 +361,7 @@ namespace JetpackShooter
             {
                 WeaponDefinition weapon = catalog.Find(claim.Weapon);
                 if (weapon == null) return;
-                amount = Mathf.Min(amount, weapon.damage);
+                amount = Mathf.Min(amount, weapon.damage * BodyShape.HeadDamage);
             }
             else
             {

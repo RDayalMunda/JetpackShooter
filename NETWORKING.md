@@ -16,7 +16,7 @@
 | Scenes | Each device loads the arena itself. Netcode's scene management is off |
 | Network objects | One: `Room Link`, with `NetworkRoom` and `NetworkMatch`. Fighters and items are ordinary objects with their own ids |
 | Movement | Each device moves its own player and sends 30 messages a second. Others are shown 0.1 seconds late, so they move smoothly |
-| Hits | The shooter's device reports a hit. The host checks it and applies the damage |
+| Hits | The shooter's device reports a hit, with the damage for the body part it saw. The host checks it and applies the damage |
 | Everything else | The host decides: health, deaths, respawns, bots, grenades, pickups, circles, health packs, score and time |
 | Flash grenades | The host says where one goes off. Each device works out how much its own player is blinded, and the host does it for bots |
 | Healing over time | Each device counts it for every fighter. Every hit from the host carries the exact health, so they stay in step |

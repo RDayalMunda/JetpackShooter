@@ -53,7 +53,7 @@ namespace JetpackShooter
         public BotDifficulty Difficulty
         {
             get => difficulty;
-            set => Set(ref difficulty, (BotDifficulty)Mathf.Clamp((int)value, (int)BotDifficulty.Easy, (int)BotDifficulty.Hard));
+            set => Set(ref difficulty, (BotDifficulty)Mathf.Clamp((int)value, (int)BotDifficulty.Dummy, (int)BotDifficulty.Hard));
         }
         public int MaxBots => MaxPlayers - members.Count;
         /// <summary>How many bots the match gets.</summary>

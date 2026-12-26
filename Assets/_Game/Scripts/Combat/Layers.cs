@@ -9,9 +9,9 @@ namespace JetpackShooter
         public const int Debris = 6;
         /// <summary>Players, grenades, and the areas around pickups.</summary>
         public const int Actors = 7;
-        /// <summary>Everything that stops a bullet, a foot or a line of sight.</summary>
+        /// <summary>Everything that stops a foot or a line of sight.</summary>
         public const int Solid = ~(1 << Debris);
-        /// <summary>The arena only, without anyone in it.</summary>
+        /// <summary>The arena only, without anyone in it. Bullets hit this and each <see cref="BodyShape"/>.</summary>
         public const int Walls = Solid & ~(1 << Actors);
     }
 }
