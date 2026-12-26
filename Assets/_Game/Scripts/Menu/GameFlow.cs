@@ -34,6 +34,7 @@ namespace JetpackShooter
         void OnRoomChanged()
         {
             // The host's phone has to stay awake in the lobby too, or the others lose it.
+            Debug.Log($"Room is {room.State} with {room.Members.Count} players");
             Screen.sleepTimeout = room.State != RoomState.Closed ? SleepTimeout.NeverSleep : SleepTimeout.SystemSetting;
             if (switching == null && WantsArena != (match != null)) switching = StartCoroutine(Switch());
         }

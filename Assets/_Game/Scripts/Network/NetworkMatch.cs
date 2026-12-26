@@ -143,6 +143,7 @@ namespace JetpackShooter
             foreach (ItemInfo item in info.Items) Show(item);
             following = true;
             match.Continue(info.TimeLeft, info.ResultsLeft);
+            Debug.Log($"In the match as fighter {info.YourId} with {info.Fighters.Length} fighters");
         }
 
         void Show(in FighterInfo info, bool isLocal)
