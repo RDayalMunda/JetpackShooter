@@ -12,29 +12,40 @@ namespace JetpackShooter
         [SerializeField] float reach = 1.1f;
         [SerializeField] float turnSpeed = 70f;
 
-        float awayLeft;
-
-        public bool IsAvailable => awayLeft <= 0f;
+        /// <summary>Seconds until it is back.</summary>
+        public float AwayLeft { get; private set; }
+        public bool IsAvailable => AwayLeft <= 0f;
 
         void Update()
         {
             if (!match.IsPlaying) return;
             if (!IsAvailable)
             {
-                awayLeft -= Time.deltaTime;
-                if (IsAvailable) display.gameObject.SetActive(true);
+                StayAway(AwayLeft - Time.deltaTime);
                 return;
             }
 
             display.Rotate(0f, turnSpeed * Time.deltaTime, 0f);
+            if (!match.Decides) return;
             foreach (Fighter fighter in match.Fighters)
             {
                 if (!fighter.IsInPlay || !fighter.IsHurt || !Touches(fighter.ChestPosition)) continue;
-                fighter.Health.ResetToFull();
-                awayLeft = awaySeconds;
-                display.gameObject.SetActive(false);
+                match.ReportPackTaken(this, fighter);
+                Heal(fighter);
                 return;
             }
+        }
+
+        public void Heal(Fighter fighter)
+        {
+            fighter.Health.ResetToFull();
+            StayAway(awaySeconds);
+        }
+
+        public void StayAway(float seconds)
+        {
+            AwayLeft = seconds;
+            display.gameObject.SetActive(IsAvailable);
         }
 
         bool Touches(Vector3 chest)

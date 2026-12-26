@@ -19,9 +19,11 @@ namespace JetpackShooter
         [SerializeField] float itemSeconds = 60f;
         [SerializeField] float emptySeconds = 15f;
 
-        Pickup item;
-        float emptyLeft;
+        bool offering;
         int shownPoints = -1;
+
+        /// <summary>Seconds until the next item.</summary>
+        public float EmptyLeft { get; set; }
 
         void Awake()
         {
@@ -31,22 +33,26 @@ namespace JetpackShooter
 
         void Update()
         {
-            if (!match.IsPlaying || item != null) return;
+            if (!match.IsPlaying || offering) return;
 
-            emptyLeft -= Time.deltaTime;
-            ShowRing(1f - emptyLeft / emptySeconds, waitingColor);
-            if (emptyLeft > 0f) return;
+            EmptyLeft -= Time.deltaTime;
+            ShowRing(1f - EmptyLeft / emptySeconds, waitingColor);
+            if (EmptyLeft <= 0f && match.Decides) field.PlaceMissing(this, itemSeconds);
+        }
 
-            item = field.PlaceMissing(transform.position, itemSeconds);
-            item.Removed += OnItemRemoved;
+        /// <summary>Called when an item appears here.</summary>
+        public void Offer()
+        {
+            offering = true;
             shownPoints = -1;
             ShowRing(1f, readyColor);
         }
 
-        void OnItemRemoved()
+        /// <summary>Called when the item is gone.</summary>
+        public void Empty()
         {
-            item = null;
-            emptyLeft = emptySeconds;
+            offering = false;
+            EmptyLeft = emptySeconds;
         }
 
         void ShowRing(float fraction, Color color)

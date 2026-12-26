@@ -26,15 +26,19 @@ namespace JetpackShooter
         [SerializeField] int maxWalls = 3;
 
         PlayerCombat owner;
+        Fighter shooter;
+        WeaponDefinition weapon;
         PrefabPool pool;
         Vector3 velocity;
         float damage, age, trailLeft;
         int wallsLeft;
         bool spent;
 
-        public void Launch(PlayerCombat shooter, PrefabPool prefabPool, WeaponDefinition weapon)
+        public void Launch(PlayerCombat from, PrefabPool prefabPool, WeaponDefinition firedWith)
         {
-            owner = shooter;
+            owner = from;
+            shooter = from.GetComponent<Fighter>();
+            weapon = firedWith;
             pool = prefabPool;
             damage = weapon.damage;
             velocity = transform.forward * weapon.bulletSpeed;
@@ -85,7 +89,7 @@ namespace JetpackShooter
             {
                 Vector3 push = direction * (minPush + damage * pushPerDamage);
                 var info = new DamageInfo { Amount = damage, Point = hit.point, Push = push, Attacker = owner.gameObject };
-                if (health.TakeDamage(info)) owner.ReportHit(!health.IsAlive);
+                owner.Match.Strike(shooter, health, info, AttackKind.Bullet, weapon);
             }
             pool.Get(impactPrefab, hit.point + hit.normal * 0.02f, Quaternion.LookRotation(hit.normal));
         }

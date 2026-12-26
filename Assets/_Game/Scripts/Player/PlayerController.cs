@@ -19,10 +19,13 @@ namespace JetpackShooter
         PlayerMotor motor;
         PlayerCombat combat;
         PlayerInteraction interaction;
-        Health health;
+        Fighter fighter;
         LocalPlayerInput localInput;
         PlayerState previous;
         float accumulator;
+
+        /// <summary>Counts the seconds this character has moved, without the unevenness of frames.</summary>
+        public float SimulatedTime { get; private set; }
 
         /// <summary>Where commands come from. Defaults to local input; a bot or the network can replace it.</summary>
         public IPlayerCommandSource CommandSource { get; set; }
@@ -32,7 +35,7 @@ namespace JetpackShooter
             motor = GetComponent<PlayerMotor>();
             combat = GetComponent<PlayerCombat>();
             interaction = GetComponent<PlayerInteraction>();
-            health = GetComponent<Health>();
+            fighter = GetComponent<Fighter>();
             localInput = GetComponent<LocalPlayerInput>();
             CommandSource = localInput;
         }
@@ -46,13 +49,14 @@ namespace JetpackShooter
             while (accumulator >= TickInterval && CommandSource != null && enabled)
             {
                 accumulator -= TickInterval;
+                SimulatedTime += TickInterval;
                 previous = motor.State;
                 PlayerCommand command = CommandSource.NextCommand();
                 if (combat != null) command.Aim &= combat.CanAim;
                 motor.Simulate(command, TickInterval);
                 if (combat != null) combat.Simulate(command, TickInterval);
                 if (interaction != null) interaction.Simulate(command, TickInterval);
-                if (motor.State.Position.y < fallLimit) health.Kill();
+                if (motor.State.Position.y < fallLimit) fighter.Fall();
             }
         }
 
@@ -75,13 +79,13 @@ namespace JetpackShooter
                 Quaternion.Euler(pitch, yaw, 0f));
         }
 
-        /// <summary>Moves the player somewhere else at once, looking the way the place faces.</summary>
-        public void PlaceAt(Transform place)
+        /// <summary>Moves the player somewhere else at once, looking in this direction.</summary>
+        public void PlaceAt(Vector3 position, float yaw)
         {
-            motor.Teleport(place.position, place.eulerAngles.y);
+            motor.Teleport(position, yaw);
             previous = motor.State;
             accumulator = 0f;
-            if (localInput != null) localInput.StartFacing(place.eulerAngles.y);
+            if (localInput != null) localInput.StartFacing(yaw);
         }
     }
 }

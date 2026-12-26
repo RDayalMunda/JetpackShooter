@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 
 namespace JetpackShooter
@@ -29,14 +28,16 @@ namespace JetpackShooter
         GameObject gunModel;
         float secondsLeft, still;
 
-        /// <summary>Raised once, when it has been taken or its time is over.</summary>
-        public event Action Removed;
-
+        /// <summary>The same on every device.</summary>
+        public ushort Id { get; set; }
         public bool IsGun => gun.Definition != null;
         public Gun Gun => gun;
         public int Grenades { get; private set; }
-        /// <summary>Offered by a spawner circle, not dropped by someone.</summary>
-        public bool IsOnCircle { get; private set; }
+        /// <summary>The spawner circle that offers it, or null when someone dropped it.</summary>
+        public SpawnerCircle Circle { get; private set; }
+        public bool IsOnCircle => Circle != null;
+        public bool IsFalling => !body.isKinematic;
+        public Vector3 Velocity => IsFalling ? body.linearVelocity : Vector3.zero;
         public Vector3 Center => display.position;
 
         void Awake()
@@ -46,20 +47,20 @@ namespace JetpackShooter
         }
 
         /// <summary>Set one of the two: a gun, or a number of grenades.</summary>
-        public void Show(PickupField owner, Gun newGun, int grenades, float seconds, bool floating)
+        public void Show(PickupField owner, Gun newGun, int grenades, float seconds, SpawnerCircle circle)
         {
             field = owner;
             gun = newGun;
             Grenades = grenades;
             secondsLeft = seconds;
-            IsOnCircle = floating;
+            Circle = circle;
 
             if (gunModel != null) Destroy(gunModel);
             grenadeModel.SetActive(!IsGun);
             Vector3 size = grenadeSize;
             if (IsGun) gunModel = WeaponModel.Create(gun.Definition, display, out size);
 
-            Vector3 center = floating ? Vector3.up * floatHeight : Vector3.zero;
+            Vector3 center = circle != null ? Vector3.up * floatHeight : Vector3.zero;
             display.SetLocalPositionAndRotation(center, Quaternion.identity);
             area.center = center;
             shape.size = Vector3.Scale(size, display.localScale);
@@ -73,7 +74,24 @@ namespace JetpackShooter
             body.position = transform.position;
             body.rotation = transform.rotation;
             body.linearVelocity = velocity;
-            body.angularVelocity = UnityEngine.Random.insideUnitSphere * 6f;
+            body.angularVelocity = Tumble() * 6f;
+        }
+
+        /// <summary>Different for every item, but the same for one item on every device.</summary>
+        Vector3 Tumble() => Quaternion.Euler(Id * 77f, Id * 131f, 0f) * Vector3.right;
+
+        /// <summary>Lies down where the host says it came to rest.</summary>
+        public void Settle(Vector3 position, Quaternion rotation)
+        {
+            SetFalling(false);
+            transform.SetPositionAndRotation(position, rotation);
+        }
+
+        /// <summary>Shows what the host says is left.</summary>
+        public void SetContent(Gun left, int grenades)
+        {
+            gun = left;
+            Grenades = grenades;
         }
 
         void SetFalling(bool falling)
@@ -88,6 +106,7 @@ namespace JetpackShooter
             if (IsOnCircle) display.Rotate(0f, turnSpeed * Time.deltaTime, 0f);
             else if (!body.isKinematic) RestWhenStill();
 
+            if (!field.Decides) return;
             secondsLeft -= Time.deltaTime;
             if (secondsLeft <= 0f || transform.position.y < LowestHeight) field.Remove(this);
         }
@@ -97,7 +116,9 @@ namespace JetpackShooter
         {
             bool moving = body.linearVelocity.sqrMagnitude > StillSpeed * StillSpeed || body.angularVelocity.sqrMagnitude > 0.05f;
             still = moving ? 0f : still + Time.deltaTime;
-            if (still >= StillSeconds) SetFalling(false);
+            if (still < StillSeconds) return;
+            SetFalling(false);
+            field.ReportSettled(this);
         }
 
         /// <summary>A gun of a kind this character does not have yet.</summary>
@@ -127,22 +148,18 @@ namespace JetpackShooter
                 int fromSpare = Mathf.Min(taken, gun.Spare);
                 gun.Spare -= fromSpare;
                 gun.Loaded -= taken - fromSpare;
+                if (taken <= 0) return;
                 // A circle's gun is used up by one refill. A dropped gun keeps its other bullets.
-                if (taken > 0 && (IsOnCircle || gun.IsEmpty)) field.Remove(this);
+                if (IsOnCircle || gun.IsEmpty) field.Remove(this);
+                else field.ReportChanged(this);
             }
             else
             {
-                Grenades -= user.AddGrenades(Grenades);
+                int taken = user.AddGrenades(Grenades);
+                Grenades -= taken;
                 if (Grenades <= 0) field.Remove(this);
+                else if (taken > 0) field.ReportChanged(this);
             }
-        }
-
-        /// <summary>Called by the field after taking this off its list.</summary>
-        public void NotifyRemoved()
-        {
-            Action listeners = Removed;
-            Removed = null; // the pool uses this object again for something else
-            listeners?.Invoke();
         }
     }
 }

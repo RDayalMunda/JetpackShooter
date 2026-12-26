@@ -31,6 +31,7 @@ namespace JetpackShooter
         Pickup useTarget;
         float cooldown, heldFor;
 
+        /// <summary>Raised after the button was held long enough.</summary>
         public event Action Executed;
 
         /// <summary>What the interact button does now, or null for nothing.</summary>
@@ -58,7 +59,7 @@ namespace JetpackShooter
                 return;
             }
             StopHolding();
-            if (command.Interact && useTarget != null) useTarget.Replace(combat);
+            if (command.Interact && useTarget != null) combat.Match.Take(GetComponent<Fighter>(), useTarget);
         }
 
         void ClearTargets()
@@ -103,8 +104,7 @@ namespace JetpackShooter
                 Push = transform.forward * 2.5f,
                 Attacker = gameObject
             };
-            if (!target.TakeDamage(damage)) return;
-            combat.ReportHit(true);
+            combat.Match.Strike(GetComponent<Fighter>(), target, damage, AttackKind.Execute);
             Executed?.Invoke();
         }
 

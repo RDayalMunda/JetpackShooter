@@ -5,10 +5,11 @@ using UnityEngine.UI;
 
 namespace JetpackShooter
 {
-    /// <summary>Shows the room, and lets the host choose the settings and start.</summary>
+    /// <summary>Shows the room. The host chooses the settings and starts, and the others get ready.</summary>
     public class LobbyScreen : MonoBehaviour
     {
         [SerializeField] Room room;
+        [SerializeField] NetworkSession session;
         [SerializeField] Text roomName, address, playersTitle, status;
         [Tooltip("A row with two texts: name and ready mark. Copied for every player.")]
         [SerializeField] GameObject rowTemplate;
@@ -37,8 +38,8 @@ namespace JetpackShooter
             bots.Stepped += step => room.BotCount += step;
             difficulty.Stepped += step => room.Difficulty += step;
             botsToggle.onClick.AddListener(() => room.BotsEnabled = !room.BotsEnabled);
-            startButton.onClick.AddListener(StartOrCancel);
-            leaveButton.onClick.AddListener(room.Close);
+            startButton.onClick.AddListener(PressMain);
+            leaveButton.onClick.AddListener(session.Leave);
         }
 
         void OnEnable()
@@ -53,13 +54,17 @@ namespace JetpackShooter
         {
             if (room.State == RoomState.Countdown && Mathf.CeilToInt(room.CountdownLeft) != shownSeconds) ShowStatus();
             if (Keyboard.current == null || !Keyboard.current.escapeKey.wasPressedThisFrame) return;
-            if (room.State == RoomState.Countdown) room.CancelCountdown();
-            else if (room.State == RoomState.Lobby) room.Close();
+            if (room.IsHost && room.State == RoomState.Countdown) room.CancelCountdown();
+            else if (CanLeave) session.Leave();
         }
 
-        void StartOrCancel()
+        /// <summary>A host who has started a match waits for it. A guest can always go.</summary>
+        bool CanLeave => !room.IsHost || room.State == RoomState.Lobby;
+
+        void PressMain()
         {
-            if (room.State == RoomState.Countdown) room.CancelCountdown();
+            if (!room.IsHost) session.Link.SetReady(!room.LocalMember.IsReady);
+            else if (room.State == RoomState.Countdown) room.CancelCountdown();
             else room.StartCountdown();
         }
 
@@ -68,22 +73,28 @@ namespace JetpackShooter
             if (room.State == RoomState.Closed) return;
 
             roomName.text = room.RoomName;
-            address.text = room.Address != null ? $"Your IP address: {room.Address}" : "Not connected to Wi-Fi";
+            address.text = !room.IsHost ? "The host chooses the settings"
+                : room.Address != null ? $"Your IP address: {room.Address}"
+                : "Not connected to Wi-Fi";
             playersTitle.text = $"Players {room.Members.Count}/{Room.MaxPlayers}";
             ShowMembers();
 
-            bool canChange = room.State == RoomState.Lobby;
+            bool canChange = room.IsHost && room.State == RoomState.Lobby;
             minutes.Show($"{room.Minutes} min", canChange && room.Minutes > Room.MinMinutes, canChange && room.Minutes < Room.MaxMinutes);
             bots.gameObject.SetActive(room.BotsEnabled);
             bots.Show(room.BotCount.ToString(), canChange && room.BotCount > 1, canChange && room.BotCount < room.MaxBots);
             difficulty.gameObject.SetActive(room.BotsEnabled);
             difficulty.Show(room.Difficulty.ToString(), canChange && room.Difficulty > BotDifficulty.Easy, canChange && room.Difficulty < BotDifficulty.Hard);
-            botsToggle.interactable = canChange;
+            botsToggle.interactable = canChange && room.MaxBots > 0;
             botsToggleLabel.text = room.BotsEnabled ? "On" : "Off";
 
-            startButton.interactable = room.State != RoomState.Match;
-            startLabel.text = room.State == RoomState.Lobby ? "Start" : "Cancel";
-            leaveButton.interactable = canChange;
+            bool isReady = room.LocalMember.IsReady;
+            startButton.interactable = room.State != RoomState.Match || !isReady;
+            startLabel.text = room.IsHost ? (room.State == RoomState.Lobby ? "Start" : "Cancel")
+                : room.State == RoomState.Match ? "Enter match"
+                : isReady ? "Not ready"
+                : "Ready";
+            leaveButton.interactable = CanLeave;
             ShowStatus();
         }
 
@@ -109,8 +120,9 @@ namespace JetpackShooter
             status.text = room.State switch
             {
                 RoomState.Countdown => $"Match starts in {shownSeconds}",
-                RoomState.Match => "Loading the arena",
-                _ => room.Members.Count == 1 && !room.BotsEnabled ? "Turn on bots to play alone" : ""
+                RoomState.Match => room.LocalMember.IsReady ? "Loading the arena" : "The match is running",
+                _ => !room.IsHost ? "Waiting for the host to start"
+                    : room.Members.Count == 1 && !room.BotsEnabled ? "Turn on bots to play alone" : ""
             };
         }
     }

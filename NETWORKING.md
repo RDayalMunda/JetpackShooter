@@ -1,0 +1,33 @@
+# Networking
+
+## Decision
+
+- **Stack:** Netcode for GameObjects 3.3.1 with Unity Transport, on Unity 6000.7.1f1.
+- **Shape:** one player hosts and also plays (listen server). Up to 7 others on the same Wi-Fi join directly.
+- **Reason:** friends play in the same room, so no paid server, account or internet connection is needed.
+- **Not included:** online play over the internet, moving the host role to someone else, and cheat protection.
+
+## How it works
+
+| Topic | Choice |
+| --- | --- |
+| Finding rooms | A joining device asks the Wi-Fi once a second on UDP port 47777. Hosts answer with name, players, status and version |
+| Connecting | UDP port 7777. The host refuses a full room or another game version |
+| Scenes | Each device loads the arena itself. Netcode's scene management is off |
+| Network objects | One: `Room Link`, with `NetworkRoom` and `NetworkMatch`. Fighters and items are ordinary objects with their own ids |
+| Movement | Each device moves its own player and sends 30 messages a second. Others are shown 0.1 seconds late, so they move smoothly |
+| Hits | The shooter's device reports a hit. The host checks it and applies the damage |
+| Everything else | The host decides: health, deaths, respawns, bots, grenades, pickups, circles, health packs, score and time |
+| Playing alone | Uses the same path as hosting, so there is only one set of rules |
+
+## Where the code is
+
+- `Scripts/Network`: connecting, finding rooms and all messages.
+- `Scripts/Match/Match.cs`: the rules. `Decides` is true only on the host.
+
+## Settings that matter
+
+- **Run in background** is on, so a PC host keeps running when its window is not in front.
+- **Android permissions:** internet, and Wi-Fi multicast (added by `Editor/WifiPermission.cs`).
+- **Lost connection:** a device gives up after 10 seconds of silence.
+- Netcode for Entities comes along as a dependency. Its automatic start is turned off.

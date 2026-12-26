@@ -4,14 +4,15 @@ using UnityEngine;
 namespace JetpackShooter
 {
     /// <summary>
-    /// Everything that lies around to be taken. One place decides who gets what, so an item can
-    /// never be taken twice.
+    /// Everything that lies around to be taken. The host's copy decides who gets what, so an item
+    /// can never be taken twice, and the others show the same things.
     /// </summary>
     public class PickupField : MonoBehaviour
     {
         [SerializeField] Match match;
         [SerializeField] PrefabPool pool;
         [SerializeField] Pickup pickupPrefab;
+        [SerializeField] SpawnerCircle[] circles;
         [Tooltip("What the spawner circles offer, each on one circle at a time. An empty entry means grenades.")]
         [SerializeField] WeaponDefinition[] circleItems;
         [SerializeField] int grenadesPerPack = 2;
@@ -26,11 +27,17 @@ namespace JetpackShooter
         readonly List<Pickup> items = new List<Pickup>();
         readonly List<WeaponDefinition> missing = new List<WeaponDefinition>();
 
+        ushort lastId;
+
         public IReadOnlyList<Pickup> Items => items;
+        public IReadOnlyList<SpawnerCircle> Circles => circles;
+        public bool Decides => match.Decides;
+
+        public Pickup Find(ushort id) => items.Find(item => item.Id == id);
 
         void Update()
         {
-            if (!match.IsPlaying) return;
+            if (!match.IsPlaying || !Decides) return;
             for (int i = items.Count - 1; i >= 0; i--)
             {
                 Pickup item = items[i];
@@ -52,7 +59,7 @@ namespace JetpackShooter
         }
 
         /// <summary>Puts something in a circle that no other circle offers now.</summary>
-        public Pickup PlaceMissing(Vector3 position, float seconds)
+        public void PlaceMissing(SpawnerCircle circle, float seconds)
         {
             missing.Clear();
             foreach (WeaponDefinition choice in circleItems)
@@ -61,9 +68,9 @@ namespace JetpackShooter
             if (missing.Count == 0) missing.AddRange(circleItems);
 
             WeaponDefinition weapon = missing[Random.Range(0, missing.Count)];
-            return weapon != null
-                ? Place(Gun.Full(weapon), 0, position, seconds, true)
-                : Place(default, grenadesPerPack, position, seconds, true);
+            Gun gun = weapon != null ? Gun.Full(weapon) : default;
+            Pickup item = Place(++lastId, gun, weapon != null ? 0 : grenadesPerPack, circle.transform.position, Quaternion.identity, seconds, circle);
+            match.Link.TellPlaced(item);
         }
 
         bool IsOffered(WeaponDefinition choice)
@@ -98,22 +105,31 @@ namespace JetpackShooter
             bool nothing = gun.Definition != null ? gun.IsEmpty : grenades <= 0;
             if (nothing || !Physics.Raycast(position, Vector3.down, 40f, Layers.Solid, QueryTriggerInteraction.Ignore)) return;
             float seconds = isStartingWeapon ? startingWeaponSeconds : droppedSeconds;
-            Place(gun, grenades, position, seconds, false).Throw(velocity);
+            Pickup item = Place(++lastId, gun, grenades, position, Quaternion.identity, seconds, null);
+            item.Throw(velocity);
+            match.Link.TellPlaced(item);
         }
 
-        Pickup Place(Gun gun, int grenades, Vector3 position, float seconds, bool floating)
+        /// <summary>Puts something in the arena. A guest's device does so when the host tells it to.</summary>
+        public Pickup Place(ushort id, Gun gun, int grenades, Vector3 position, Quaternion rotation, float seconds, SpawnerCircle circle)
         {
-            Pickup item = pool.Get(pickupPrefab.gameObject, position, Quaternion.identity).GetComponent<Pickup>();
-            item.Show(this, gun, grenades, seconds, floating);
+            Pickup item = pool.Get(pickupPrefab.gameObject, position, rotation).GetComponent<Pickup>();
+            item.Id = id;
+            item.Show(this, gun, grenades, seconds, circle);
             items.Add(item);
+            if (circle != null) circle.Offer();
             return item;
         }
+
+        public void ReportSettled(Pickup item) => match.Link.TellSettled(item);
+        public void ReportChanged(Pickup item) => match.Link.TellChanged(item);
 
         public void Remove(Pickup item)
         {
             if (!items.Remove(item)) return;
             pool.Release(item.gameObject);
-            item.NotifyRemoved();
+            if (item.Circle != null) item.Circle.Empty();
+            match.Link.TellRemoved(item);
         }
     }
 }

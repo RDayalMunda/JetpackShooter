@@ -6,7 +6,8 @@ namespace JetpackShooter
 {
     /// <summary>
     /// The one place that keeps time and score. It spawns the fighters, counts kills and deaths,
-    /// and names the winners when time runs out.
+    /// and names the winners when time runs out. The host's copy decides. The others ask it and
+    /// repeat what it says.
     /// </summary>
     public class Match : MonoBehaviour
     {
@@ -26,12 +27,14 @@ namespace JetpackShooter
         readonly List<Fighter> fighters = new List<Fighter>();
         readonly List<Fighter> standings = new List<Fighter>();
         float resultLeft;
-        bool begun;
+        bool begun, fallReported;
+        byte lastId;
+        int lastBot;
 
         /// <summary>Raised when kills, deaths or the list of fighters change.</summary>
         public event Action ScoreChanged;
         public event Action Finished;
-        /// <summary>Raised when the results have been shown long enough.</summary>
+        /// <summary>Raised on the host when the results have been shown long enough.</summary>
         public event Action Closed;
         /// <summary>Raised when the local player leaves before the end.</summary>
         public event Action Quit;
@@ -42,37 +45,105 @@ namespace JetpackShooter
         public Fighter LocalPlayer => localPlayer;
         public PickupField Pickups => pickups;
         public IReadOnlyList<HealthPack> HealthPacks => healthPacks;
+        /// <summary>This device is the host.</summary>
+        public bool Decides { get; private set; }
+        /// <summary>Tells the other devices what happens here.</summary>
+        public NetworkMatch Link { get; private set; }
         public bool IsPlaying { get; private set; }
         public float TimeLeft { get; private set; }
         /// <summary>Seconds until the results close.</summary>
         public float ResultLeft => resultLeft;
 
-        public void Begin(int minutes, int botCount, BotDifficulty difficulty, string playerName)
+        /// <summary>Starts the match on the host.</summary>
+        public void Begin(NetworkMatch link, int minutes, int botCount, BotDifficulty difficulty, string playerName)
         {
-            localPlayer.DisplayName = playerName;
-            Add(localPlayer);
-            for (int i = 1; i <= botCount; i++)
+            Link = link;
+            Decides = true;
+            Add(localPlayer, NewId(), playerName);
+            for (int i = 0; i < botCount; i++)
             {
                 Fighter bot = Instantiate(botPrefab, transform);
-                bot.DisplayName = bot.name = $"Bot {i}";
                 bot.GetComponent<BotBrain>().Join(this, difficulty);
-                Add(bot);
+                Add(bot, NewId(), $"Bot {++lastBot}");
             }
-            foreach (Fighter fighter in fighters) Spawn(fighter);
             TimeLeft = minutes * 60f;
             begun = IsPlaying = true;
+            foreach (Fighter fighter in fighters) Spawn(fighter);
             UpdateStandings();
+        }
+
+        /// <summary>Gets a guest's device ready for what the host will tell.</summary>
+        public void Prepare(NetworkMatch link)
+        {
+            Link = link;
+            localPlayer.JoinMatch(this, pool);
+        }
+
+        /// <summary>Goes on from where the host's match is now.</summary>
+        public void Continue(float timeLeft, float resultsLeft)
+        {
+            TimeLeft = timeLeft;
+            begun = IsPlaying = true;
+            UpdateStandings();
+            if (resultsLeft > 0f) Finish(resultsLeft);
+        }
+
+        /// <summary>Host: lets a player from another device into the running match.</summary>
+        public Fighter AddGuest(string playerName)
+        {
+            // Bots make room for people.
+            if (fighters.Count >= Room.MaxPlayers) Remove(fighters.FindLast(fighter => fighter.IsBot));
+            return AddRemote(NewId(), playerName);
+        }
+
+        public void SpawnNow(Fighter fighter) => Spawn(fighter);
+
+        public Fighter AddLocal(byte id, string playerName) => Add(localPlayer, id, playerName);
+
+        public Fighter AddRemote(byte id, string playerName)
+        {
+            Fighter fighter = Instantiate(botPrefab, transform);
+            fighter.MakeRemote();
+            return Add(fighter, id, playerName);
         }
 
         /// <summary>The local player gives up. Whoever loaded the match decides what follows.</summary>
         public void Leave() => Quit?.Invoke();
 
-        void Add(Fighter fighter)
+        public Fighter Find(byte id) => fighters.Find(fighter => fighter.Id == id);
+
+        byte NewId()
         {
+            do lastId++;
+            while (lastId == NetworkMatch.Nobody || Find(lastId) != null);
+            return lastId;
+        }
+
+        Fighter Add(Fighter fighter, byte id, string displayName)
+        {
+            fighter.Id = id;
+            fighter.DisplayName = fighter.name = displayName;
             fighters.Add(fighter);
             standings.Add(fighter);
+            fighter.Hurt += OnHurt;
             fighter.Died += OnDied;
-            fighter.JoinMatch(pool);
+            fighter.JoinMatch(this, pool);
+            if (begun) UpdateStandings();
+            Link.TellAdded(fighter);
+            return fighter;
+        }
+
+        public void Remove(Fighter fighter)
+        {
+            if (!fighters.Remove(fighter)) return;
+            standings.Remove(fighter);
+            fighter.Hurt -= OnHurt;
+            fighter.Died -= OnDied;
+            fighter.Leave();
+            // Not destroyed, because its bullets may still be flying.
+            fighter.gameObject.SetActive(false);
+            UpdateStandings();
+            Link.TellRemoved(fighter);
         }
 
         void Update()
@@ -82,14 +153,14 @@ namespace JetpackShooter
             {
                 bool wasOpen = resultLeft > 0f;
                 resultLeft -= Time.deltaTime;
-                if (wasOpen && resultLeft <= 0f) Closed?.Invoke();
+                if (wasOpen && resultLeft <= 0f && Decides) Closed?.Invoke();
                 return;
             }
 
-            TimeLeft -= Time.deltaTime;
-            if (TimeLeft <= 0f)
+            TimeLeft = Mathf.Max(0f, TimeLeft - Time.deltaTime);
+            if (Decides && TimeLeft <= 0f)
             {
-                Finish();
+                Finish(resultSeconds);
                 return;
             }
 
@@ -97,17 +168,85 @@ namespace JetpackShooter
             {
                 if (fighter.IsInPlay) continue;
                 fighter.RespawnLeft -= Time.deltaTime;
-                if (fighter.RespawnLeft <= 0f) Spawn(fighter);
+                if (Decides && fighter.RespawnLeft <= 0f) Spawn(fighter);
             }
         }
 
-        void Finish()
+        /// <summary>The host's clock is the right one.</summary>
+        public void SetTimeLeft(float seconds)
         {
+            if (IsPlaying) TimeLeft = seconds;
+        }
+
+        public void Finish(float secondsToShow)
+        {
+            if (!IsPlaying) return;
             TimeLeft = 0f;
             IsPlaying = false;
-            resultLeft = resultSeconds;
+            resultLeft = secondsToShow;
             foreach (Fighter fighter in fighters) fighter.Freeze();
             Finished?.Invoke();
+            Link.TellFinished(secondsToShow);
+        }
+
+        /// <summary>
+        /// A hit that was seen on this device. The host applies it at once. A guest's device asks
+        /// the host, whose answer arrives a moment later.
+        /// </summary>
+        public void Strike(Fighter attacker, Health target, in DamageInfo damage, AttackKind kind, WeaponDefinition weapon = null)
+        {
+            if (kind == AttackKind.Grenade)
+            {
+                if (Decides) target.TakeDamage(damage);
+                return;
+            }
+            // Someone else's bullets are only for show here. Their own device reports the hits.
+            if (attacker.IsRemote || !target.TryGetComponent(out Fighter victim)) return;
+            if (Decides) target.TakeDamage(damage);
+            else Link.AskToStrike(victim, damage, kind, weapon);
+        }
+
+        /// <summary>Swaps the gun in hand for this one, if the host agrees.</summary>
+        public void Take(Fighter fighter, Pickup item)
+        {
+            if (Decides)
+            {
+                item.Replace(fighter.Combat);
+                return;
+            }
+            Link.AskToTake(item, fighter.Combat);
+            fighter.Combat.AwaitGun();
+        }
+
+        public void ReportFall(Fighter fighter)
+        {
+            if (Decides)
+            {
+                fighter.Health.Kill();
+                return;
+            }
+            if (fallReported) return;
+            fallReported = true;
+            Link.AskToFall(fighter);
+        }
+
+        public void ReportShot(Fighter fighter, in Shot shot) => Link.SendShot(fighter, shot);
+        public void ReportThrow(Fighter fighter, byte number, Vector3 from, Vector3 velocity) => Link.SendThrow(fighter, number, from, velocity);
+        public void ReportExplosion(Fighter fighter, byte number, Vector3 center) => Link.TellExploded(fighter, number, center);
+        public void ReportPackTaken(HealthPack pack, Fighter fighter) => Link.TellPackTaken(Array.IndexOf(healthPacks, pack), fighter);
+
+        public void ReportGift(Fighter fighter, in Gift gift)
+        {
+            if (fighter.IsRemote) Link.TellGift(fighter, gift);
+        }
+
+        void OnHurt(Fighter victim, DamageInfo damage)
+        {
+            Fighter attacker = damage.Attacker != null ? damage.Attacker.GetComponent<Fighter>() : null;
+            Link.TellHurt(victim, attacker, damage);
+            if (attacker == null || attacker == victim) return;
+            attacker.EndProtection();
+            attacker.Combat.ReportHit(!victim.Health.IsAlive);
         }
 
         void OnDied(Fighter victim, Fighter killer)
@@ -115,7 +254,7 @@ namespace JetpackShooter
             victim.Deaths++;
             victim.RespawnLeft = respawnSeconds;
             if (killer != null && killer.IsEnemyOf(victim)) killer.Kills++;
-            pickups.DropAll(victim);
+            if (Decides) pickups.DropAll(victim);
             UpdateStandings();
         }
 
@@ -138,7 +277,20 @@ namespace JetpackShooter
         /// <summary>True for everyone who shares first place.</summary>
         public bool IsWinner(Fighter fighter) => Compare(standings[0], fighter) == 0;
 
-        void Spawn(Fighter fighter) => fighter.Spawn(SafestSpawnPoint(fighter), protectionSeconds);
+        void Spawn(Fighter fighter)
+        {
+            byte place = (byte)Array.IndexOf(spawnPoints, SafestSpawnPoint(fighter));
+            var life = (byte)(fighter.Life + 1);
+            SpawnAt(fighter, place, life);
+            Link.TellSpawned(fighter, place);
+        }
+
+        public void SpawnAt(Fighter fighter, byte place, byte life)
+        {
+            Transform point = spawnPoints[place];
+            if (fighter == localPlayer) fallReported = false;
+            fighter.Spawn(point.position, point.eulerAngles.y, life, protectionSeconds);
+        }
 
         /// <summary>The spawn point whose nearest enemy is farthest away.</summary>
         Transform SafestSpawnPoint(Fighter fighter)

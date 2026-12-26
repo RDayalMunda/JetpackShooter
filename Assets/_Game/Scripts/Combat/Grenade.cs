@@ -2,10 +2,14 @@ using UnityEngine;
 
 namespace JetpackShooter
 {
-    /// <summary>Bounces off surfaces, then explodes when its fuse runs out.</summary>
+    /// <summary>
+    /// Bounces off surfaces, then explodes when its fuse runs out. The host's copy decides where
+    /// that is and who gets hurt. The other copies wait for its answer.
+    /// </summary>
     [RequireComponent(typeof(Rigidbody))]
     public class Grenade : MonoBehaviour
     {
+        const float MaxWait = 2f;
         static readonly Vector3 LineOfSightLift = Vector3.up * 0.2f;
 
         [SerializeField] float fuseSeconds = 2.5f;
@@ -18,11 +22,13 @@ namespace JetpackShooter
         readonly Collider[] hits = new Collider[32];
         Rigidbody body;
         Collider ownCollider;
-        PlayerCombat owner;
+        Fighter owner;
         PrefabPool pool;
         float fuseLeft;
 
         public int Bounces { get; private set; }
+        public byte Number { get; private set; }
+        public GameObject ExplosionPrefab => explosionPrefab;
 
         void Awake()
         {
@@ -30,12 +36,13 @@ namespace JetpackShooter
             ownCollider = GetComponent<Collider>();
         }
 
-        public void Launch(PlayerCombat thrower, PrefabPool prefabPool, Vector3 velocity)
+        public void Launch(Fighter thrower, PrefabPool prefabPool, byte number, Vector3 velocity)
         {
             // The pool reuses grenades, so stop ignoring whoever threw this one last time.
             if (owner != null && owner.TryGetComponent(out Collider last)) Physics.IgnoreCollision(ownCollider, last, false);
             owner = thrower;
             pool = prefabPool;
+            Number = number;
             if (owner.TryGetComponent(out Collider current)) Physics.IgnoreCollision(ownCollider, current, true);
 
             fuseLeft = fuseSeconds;
@@ -51,7 +58,15 @@ namespace JetpackShooter
         void Update()
         {
             fuseLeft -= Time.deltaTime;
-            if (fuseLeft <= 0f) Explode();
+            if (fuseLeft > 0f) return;
+            if (owner.Combat.Match.Decides) Explode();
+            else if (fuseLeft < -MaxWait) Vanish();
+        }
+
+        public void Vanish()
+        {
+            owner.Combat.Forget(this);
+            pool.Release(gameObject);
         }
 
         void Explode()
@@ -76,10 +91,10 @@ namespace JetpackShooter
                     Push = ((point - center).normalized + Vector3.up * 0.5f) * (maxPush * strength),
                     Attacker = owner.gameObject
                 };
-                if (health.TakeDamage(info) && health.gameObject != owner.gameObject) owner.ReportHit(!health.IsAlive);
+                owner.Combat.Match.Strike(owner, health, info, AttackKind.Grenade);
             }
-            pool.Get(explosionPrefab, center, Quaternion.identity);
-            pool.Release(gameObject);
+            owner.Combat.Match.ReportExplosion(owner, Number, center);
+            owner.Combat.Explode(Number, center);
         }
     }
 }

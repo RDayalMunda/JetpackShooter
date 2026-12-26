@@ -1286,6 +1286,7 @@ GameObject:
   - component: {fileID: 6982642045391731435}
   - component: {fileID: 3352963310047645768}
   - component: {fileID: 7974303393393005936}
+  - component: {fileID: 4530757717276769482}
   m_Layer: 7
   m_Name: Bot
   m_TagString: Untagged
@@ -1516,6 +1517,20 @@ MonoBehaviour:
   behindAngle: 60
   maxHeightDifference: 1
   executeCooldown: 1
+--- !u!114 &4530757717276769482
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5538182796249907464}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 484461c8224861a4391f984273918928, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: JetpackShooter::JetpackShooter.RemoteBody
+  delay: 0.1
+  maxGuess: 0.1
 --- !u!1 &5600872127241693036
 GameObject:
   m_ObjectHideFlags: 0

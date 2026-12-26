@@ -4,37 +4,50 @@ using UnityEngine.UI;
 
 namespace JetpackShooter
 {
-    /// <summary>The first screen: the player's name, and the way to a local game.</summary>
+    /// <summary>The first screens: the player's name, and the ways into a room and out of the game.</summary>
     public class MainMenu : MonoBehaviour
     {
         [SerializeField] Room room;
-        [SerializeField] GameObject homePanel, localGamePanel, lobbyPanel;
+        [SerializeField] NetworkSession session;
+        [SerializeField] GameObject homePanel, localGamePanel, joinPanel, lobbyPanel;
         [SerializeField] InputField nameField;
-        [SerializeField] Button localGameButton, hostButton, backButton;
+        [SerializeField] Button localGameButton, exitButton, hostButton, joinButton, backButton, joinBackButton;
+        [Tooltip("Why the last room ended, or could not be opened.")]
+        [SerializeField] Text homeNotice, localGameNotice;
 
         void Awake()
         {
             nameField.characterLimit = PlayerProfile.MaxNameLength;
             nameField.onEndEdit.AddListener(SaveName);
-            localGameButton.onClick.AddListener(() => Show(localGamePanel));
-            backButton.onClick.AddListener(() => Show(homePanel));
-            hostButton.onClick.AddListener(() => room.Host(PlayerProfile.Name));
+            localGameButton.onClick.AddListener(() => Open(localGamePanel));
+            exitButton.onClick.AddListener(Exit);
+            hostButton.onClick.AddListener(() => session.Host(PlayerProfile.Name));
+            joinButton.onClick.AddListener(() => Open(joinPanel));
+            backButton.onClick.AddListener(() => Open(homePanel));
+            joinBackButton.onClick.AddListener(LeaveJoin);
         }
 
         void OnEnable()
         {
             room.Changed += OnRoomChanged;
+            session.Changed += ShowNotice;
             nameField.text = PlayerProfile.Name;
             OnRoomChanged();
+            ShowNotice();
         }
 
-        void OnDisable() => room.Changed -= OnRoomChanged;
+        void OnDisable()
+        {
+            room.Changed -= OnRoomChanged;
+            session.Changed -= ShowNotice;
+        }
 
         void Update()
         {
             // The Back button of an Android phone arrives as Escape.
-            bool back = Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
-            if (back && localGamePanel.activeSelf) Show(homePanel);
+            if (Keyboard.current == null || !Keyboard.current.escapeKey.wasPressedThisFrame) return;
+            if (joinPanel.activeSelf) LeaveJoin();
+            else if (localGamePanel.activeSelf) Open(homePanel);
         }
 
         void SaveName(string typed)
@@ -46,14 +59,42 @@ namespace JetpackShooter
         void OnRoomChanged()
         {
             if (room.State != RoomState.Closed) Show(lobbyPanel);
-            else if (lobbyPanel.activeSelf || !localGamePanel.activeSelf) Show(homePanel);
+            else if (lobbyPanel.activeSelf || !(localGamePanel.activeSelf || joinPanel.activeSelf)) Show(homePanel);
+        }
+
+        void ShowNotice()
+        {
+            homeNotice.text = localGameNotice.text = session.Notice;
+        }
+
+        void LeaveJoin()
+        {
+            if (session.IsConnecting) session.Leave();
+            Open(localGamePanel);
+        }
+
+        /// <summary>Going somewhere else means the last notice has been read.</summary>
+        void Open(GameObject panel)
+        {
+            session.ClearNotice();
+            Show(panel);
         }
 
         void Show(GameObject panel)
         {
             homePanel.SetActive(panel == homePanel);
             localGamePanel.SetActive(panel == localGamePanel);
+            joinPanel.SetActive(panel == joinPanel);
             lobbyPanel.SetActive(panel == lobbyPanel);
+        }
+
+        static void Exit()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.ExitPlaymode();
+#else
+            Application.Quit();
+#endif
         }
     }
 }

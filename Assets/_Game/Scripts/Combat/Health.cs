@@ -28,6 +28,7 @@ namespace JetpackShooter
         void Awake() => Current = max;
 
         public void ResetToFull() => Current = max;
+        public void Set(float health) => Current = health;
 
         /// <summary>Dies whatever the circumstances, for example by falling out of the arena.</summary>
         public void Kill()
@@ -36,14 +37,20 @@ namespace JetpackShooter
             TakeDamage(new DamageInfo { Amount = Current, Point = transform.position });
         }
 
-        /// <summary>Returns true if the damage was applied.</summary>
+        /// <summary>Returns true if the damage was applied. Only the host calls this.</summary>
         public bool TakeDamage(in DamageInfo damage)
         {
             if (!IsAlive || Invulnerable || damage.Amount <= 0f) return false;
-            Current = Mathf.Max(0f, Current - damage.Amount);
+            Apply(damage, Mathf.Max(0f, Current - damage.Amount));
+            return true;
+        }
+
+        /// <summary>Shows damage that the host has already decided on.</summary>
+        public void Apply(in DamageInfo damage, float healthLeft)
+        {
+            Current = healthLeft;
             Damaged?.Invoke(damage);
             if (!IsAlive) Died?.Invoke(damage);
-            return true;
         }
     }
 }

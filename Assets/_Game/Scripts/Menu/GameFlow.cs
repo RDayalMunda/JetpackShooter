@@ -5,18 +5,22 @@ using UnityEngine.SceneManagement;
 namespace JetpackShooter
 {
     /// <summary>
-    /// Loads the arena when the room starts a match, and brings the menu back afterwards. The menu
+    /// Shows the arena while this player takes part in a match, and the menu otherwise. The menu
     /// scene stays loaded underneath the whole time.
     /// </summary>
     public class GameFlow : MonoBehaviour
     {
         [SerializeField] Room room;
+        [SerializeField] NetworkSession session;
         [SerializeField] string arenaScene = "Arena";
         [Tooltip("The menu's camera, lights and screens, hidden during a match.")]
         [SerializeField] GameObject menu;
 
         Match match;
-        Coroutine loading;
+        Coroutine switching;
+
+        /// <summary>Someone who is not ready stays in the lobby, and can still come in later.</summary>
+        bool WantsArena => room.State == RoomState.Match && room.LocalMember.IsReady;
 
         void Awake()
         {
@@ -29,40 +33,55 @@ namespace JetpackShooter
 
         void OnRoomChanged()
         {
-            if (room.State == RoomState.Match && loading == null && match == null) loading = StartCoroutine(PlayMatch());
+            // The host's phone has to stay awake in the lobby too, or the others lose it.
+            Screen.sleepTimeout = room.State != RoomState.Closed ? SleepTimeout.NeverSleep : SleepTimeout.SystemSetting;
+            if (switching == null && WantsArena != (match != null)) switching = StartCoroutine(Switch());
         }
 
-        IEnumerator PlayMatch()
+        /// <summary>The room can change again while a scene loads, so it goes on until they agree.</summary>
+        IEnumerator Switch()
+        {
+            while (WantsArena != (match != null))
+            {
+                if (WantsArena) yield return EnterArena();
+                else yield return LeaveArena();
+            }
+            switching = null;
+        }
+
+        IEnumerator EnterArena()
         {
             yield return SceneManager.LoadSceneAsync(arenaScene, LoadSceneMode.Additive);
             Scene arena = SceneManager.GetSceneByName(arenaScene);
             SceneManager.SetActiveScene(arena); // the arena's sky and lighting apply
             menu.SetActive(false);
-            Screen.sleepTimeout = SleepTimeout.NeverSleep;
-
             foreach (GameObject root in arena.GetRootGameObjects())
                 if (root.TryGetComponent(out match)) break;
-            match.Closed += OnMatchClosed;
-            match.Quit += OnMatchQuit;
-            match.Begin(room.Minutes, room.ActiveBots, room.Difficulty, room.LocalMember.Name);
-            loading = null;
+            match.Closed += room.ReturnToLobby;
+            match.Quit += session.Leave;
+
+            NetworkMatch link = session.MatchLink;
+            if (link == null || !WantsArena) yield break; // the room is gone already
+            if (room.IsHost)
+            {
+                match.Begin(link, room.Minutes, room.ActiveBots, room.Difficulty, room.LocalMember.Name);
+                link.Open(match);
+            }
+            else
+            {
+                link.Enter(match);
+            }
         }
 
-        void OnMatchClosed() => StartCoroutine(LeaveArena(false));
-        void OnMatchQuit() => StartCoroutine(LeaveArena(true));
-
-        IEnumerator LeaveArena(bool closeRoom)
+        IEnumerator LeaveArena()
         {
-            match.Closed -= OnMatchClosed;
-            match.Quit -= OnMatchQuit;
+            match.Closed -= room.ReturnToLobby;
+            match.Quit -= session.Leave;
+            if (session.MatchLink != null) session.MatchLink.Close();
             menu.SetActive(true);
             SceneManager.SetActiveScene(gameObject.scene);
-            Screen.sleepTimeout = SleepTimeout.SystemSetting;
             yield return SceneManager.UnloadSceneAsync(match.gameObject.scene);
             match = null;
-
-            if (closeRoom) room.Close();
-            else room.ReturnToLobby();
         }
     }
 }

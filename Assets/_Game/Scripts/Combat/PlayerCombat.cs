@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace JetpackShooter
@@ -37,13 +38,20 @@ namespace JetpackShooter
         [SerializeField] float secondsBetweenThrows = 0.6f;
 
         readonly Gun[] guns = new Gun[SlotCount];
+        readonly List<Grenade> flying = new List<Grenade>();
         PrefabPool pool;
         PlayerMotor motor;
+        Fighter fighter;
         float cooldown, reloadLeft, switchLeft, throwCooldown;
+        byte throwCount;
         bool fireHeld;
 
-        /// <summary>Where bullets, grenades and effects come from. The match sets it.</summary>
-        public PrefabPool Pool { set => pool = value; }
+        public Match Match { get; private set; }
+        /// <summary>
+        /// How many gifts this life brought. The host and the owner's device count the same ones, so
+        /// the host can tell when a message about the guns is older than its last gift.
+        /// </summary>
+        public byte GiftCount { get; private set; }
 
         /// <summary>Raised for every shot, throw and melee hit.</summary>
         public event Action Attacked;
@@ -72,7 +80,15 @@ namespace JetpackShooter
         void Awake()
         {
             motor = GetComponent<PlayerMotor>();
+            fighter = GetComponent<Fighter>();
             ResetLoadout();
+        }
+
+        /// <summary>Bullets, grenades and effects come from the pool.</summary>
+        public void JoinMatch(Match match, PrefabPool prefabPool)
+        {
+            Match = match;
+            pool = prefabPool;
         }
 
         /// <summary>Back to the guns and grenades of a new life.</summary>
@@ -81,6 +97,7 @@ namespace JetpackShooter
             for (int i = 0; i < SlotCount; i++) guns[i] = Gun.Full(startingWeapons[i]);
             Grenades = startingGrenades;
             CurrentSlot = 0;
+            GiftCount = 0;
             cooldown = reloadLeft = switchLeft = throwCooldown = 0f;
             StopAiming();
         }
@@ -106,7 +123,7 @@ namespace JetpackShooter
             int slot = SlotOf(weapon);
             if (slot < 0) return 0;
             int taken = Mathf.Clamp(bullets, 0, weapon.reserveSize - guns[slot].Spare);
-            guns[slot].Spare += taken;
+            if (taken > 0) Give(new Gift { Kind = GiftKind.Ammo, Slot = slot, Amount = taken });
             return taken;
         }
 
@@ -114,7 +131,7 @@ namespace JetpackShooter
         public int AddGrenades(int count)
         {
             int taken = Mathf.Clamp(count, 0, maxGrenades - Grenades);
-            Grenades += taken;
+            if (taken > 0) Give(new Gift { Kind = GiftKind.Grenades, Amount = taken });
             return taken;
         }
 
@@ -122,10 +139,49 @@ namespace JetpackShooter
         public Gun ReplaceCurrent(Gun gun)
         {
             Gun old = guns[CurrentSlot];
-            guns[CurrentSlot] = gun;
-            BeginSwitch();
+            Give(new Gift { Kind = GiftKind.Gun, Slot = CurrentSlot, Gun = gun });
             return old;
         }
+
+        void Give(in Gift gift)
+        {
+            Receive(gift);
+            Match.ReportGift(fighter, gift);
+        }
+
+        /// <summary>Adds something that the host has already handed over.</summary>
+        public void Receive(in Gift gift)
+        {
+            GiftCount++;
+            switch (gift.Kind)
+            {
+                case GiftKind.Ammo:
+                    guns[gift.Slot].Spare += gift.Amount;
+                    break;
+                case GiftKind.Grenades:
+                    Grenades = Mathf.Min(maxGrenades, Grenades + gift.Amount);
+                    break;
+                case GiftKind.Gun:
+                    guns[gift.Slot] = gift.Gun;
+                    if (gift.Slot == CurrentSlot && switchLeft <= 0f) BeginSwitch();
+                    break;
+            }
+        }
+
+        /// <summary>Lowers the gun while waiting for the host to hand over another one.</summary>
+        public void AwaitGun() => BeginSwitch();
+
+        /// <summary>Shows what someone on another device carries.</summary>
+        public void Mirror(Gun first, Gun second, int slot, int grenades)
+        {
+            guns[0] = first;
+            guns[1] = second;
+            CurrentSlot = slot;
+            Grenades = grenades;
+        }
+
+        /// <summary>For devices that only need to see the gun in someone's hands.</summary>
+        public void MirrorWeapon(WeaponDefinition weapon) => guns[CurrentSlot].Definition = weapon;
 
         public void ReportHit(bool killed) => HitLanded?.Invoke(killed);
 
@@ -194,16 +250,32 @@ namespace JetpackShooter
             bool scoped = IsScoped;
             Vector3 muzzle = SpawnPoint(scoped ? Vector3.forward * aimedMuzzleOffset.z : Vector3.Lerp(muzzleOffset, aimedMuzzleOffset, AimAmount));
             Vector3 direction = (AimPoint() - muzzle).normalized;
-            Quaternion aim = Quaternion.LookRotation(direction);
-            float spread = Mathf.Lerp(weapon.spread, weapon.aimedSpread, AimAmount);
-            for (int i = 0; i < weapon.pelletsPerShot; i++)
+            Vector3 angles = Quaternion.LookRotation(direction).eulerAngles;
+            var shot = new Shot
             {
-                Vector2 stray = UnityEngine.Random.insideUnitCircle * spread;
+                Weapon = weapon, Muzzle = muzzle, Pitch = angles.x, Yaw = angles.y, Scoped = scoped,
+                Spread = Mathf.Lerp(weapon.spread, weapon.aimedSpread, AimAmount),
+                Seed = (ushort)UnityEngine.Random.Range(0, ushort.MaxValue + 1)
+            };
+            Play(shot);
+            Match.ReportShot(fighter, shot);
+        }
+
+        /// <summary>Lets the bullets fly. The same shot looks the same on every device.</summary>
+        public void Play(in Shot shot)
+        {
+            Quaternion aim = Quaternion.Euler(shot.Pitch, shot.Yaw, 0f);
+            UnityEngine.Random.State before = UnityEngine.Random.state;
+            UnityEngine.Random.InitState(shot.Seed);
+            for (int i = 0; i < shot.Weapon.pelletsPerShot; i++)
+            {
+                Vector2 stray = UnityEngine.Random.insideUnitCircle * shot.Spread;
                 Quaternion rotation = aim * Quaternion.Euler(stray.x, stray.y, 0f);
-                pool.Get(bulletPrefab.gameObject, muzzle, rotation).GetComponent<Projectile>().Launch(this, pool, weapon);
+                pool.Get(bulletPrefab.gameObject, shot.Muzzle, rotation).GetComponent<Projectile>().Launch(this, pool, shot.Weapon);
             }
-            // The flash would fill the whole scope.
-            if (muzzleFlashPrefab != null && !scoped) pool.Get(muzzleFlashPrefab, muzzle, aim);
+            UnityEngine.Random.state = before;
+            // The flash would fill the shooter's whole scope. Everyone else sees it.
+            if (muzzleFlashPrefab != null && (!shot.Scoped || fighter.IsRemote)) pool.Get(muzzleFlashPrefab, shot.Muzzle, aim);
             Fired?.Invoke();
             Attacked?.Invoke();
         }
@@ -217,7 +289,7 @@ namespace JetpackShooter
                 && hit.collider.TryGetComponent(out Health health))
             {
                 var info = new DamageInfo { Amount = health.Max * meleeDamage, Point = hit.point, Push = forward * 3f, Attacker = gameObject };
-                if (health.TakeDamage(info)) ReportHit(!health.IsAlive);
+                Match.Strike(fighter, health, info, AttackKind.Melee);
             }
             MeleeSwung?.Invoke();
             Attacked?.Invoke();
@@ -232,8 +304,28 @@ namespace JetpackShooter
             Quaternion aim = motor.AimRotation;
             Vector3 velocity = aim * Quaternion.Euler(-8f, 0f, 0f) * Vector3.forward * throwSpeed + motor.State.Velocity * 0.5f;
             Vector3 from = SpawnPoint(new Vector3(-0.2f, -0.1f, 0.6f));
-            pool.Get(grenadePrefab.gameObject, from, aim).GetComponent<Grenade>().Launch(this, pool, velocity);
+            Throw(++throwCount, from, velocity);
+            Match.ReportThrow(fighter, throwCount, from, velocity);
+        }
+
+        /// <summary>The number tells this character's grenades apart when one of them explodes.</summary>
+        public void Throw(byte number, Vector3 from, Vector3 velocity)
+        {
+            var grenade = pool.Get(grenadePrefab.gameObject, from, Quaternion.LookRotation(velocity)).GetComponent<Grenade>();
+            flying.Add(grenade);
+            grenade.Launch(fighter, pool, number, velocity);
             Attacked?.Invoke();
+        }
+
+        /// <summary>Called by a grenade that is gone.</summary>
+        public void Forget(Grenade grenade) => flying.Remove(grenade);
+
+        /// <summary>Shows an explosion where the host says it was, because grenades can bounce differently here.</summary>
+        public void Explode(byte number, Vector3 center)
+        {
+            Grenade grenade = flying.Find(candidate => candidate.Number == number);
+            if (grenade != null) grenade.Vanish();
+            pool.Get(grenadePrefab.ExplosionPrefab, center, Quaternion.identity);
         }
 
         /// <summary>What the crosshair is on, so bullets from the gun land where the player looks.</summary>

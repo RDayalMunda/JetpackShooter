@@ -7063,6 +7063,7 @@ MonoBehaviour:
   confirmPanel: {fileID: 1964561216}
   stayButton: {fileID: 1728907715}
   leaveButton: {fileID: 400262202}
+  confirmDetail: {fileID: 1651679445}
   resultsPanel: {fileID: 1729160906}
   winnerText: {fileID: 1637034649}
   closingText: {fileID: 15553047}
@@ -7274,6 +7275,13 @@ MonoBehaviour:
   match: {fileID: 257371657}
   pool: {fileID: 972047064}
   pickupPrefab: {fileID: 6763174851239021030, guid: b37db19274843294b8bb2dcd3a9429b8, type: 3}
+  circles:
+  - {fileID: 1504021944}
+  - {fileID: 882980239}
+  - {fileID: 658923657}
+  - {fileID: 1690821577}
+  - {fileID: 186168851}
+  - {fileID: 20680248}
   circleItems:
   - {fileID: 11400000, guid: 5f068a5a12991294fa9085be86c06b12, type: 2}
   - {fileID: 11400000, guid: e7e4c75ad7fdbcb479e4dff9fe735f52, type: 2}
@@ -7283,6 +7291,7 @@ MonoBehaviour:
   - {fileID: 0}
   grenadesPerPack: 2
   droppedSeconds: 30
+  startingWeaponSeconds: 5
   reach: 1.2
   scatterSpeed: 1.8
 --- !u!4 &768052004

@@ -22,6 +22,7 @@ namespace JetpackShooter
         [Header("Quit confirmation")]
         [SerializeField] GameObject confirmPanel;
         [SerializeField] Button stayButton, leaveButton;
+        [SerializeField] Text confirmDetail;
 
         [Header("Results")]
         [SerializeField] GameObject resultsPanel;
@@ -73,8 +74,14 @@ namespace JetpackShooter
         }
 
         void Close() => SetPaused(false);
-        void AskToQuit() => confirmPanel.SetActive(true);
         void Stay() => confirmPanel.SetActive(false);
+
+        void AskToQuit()
+        {
+            confirmDetail.text = match.Decides ? "You are the host, so this ends the match for everyone."
+                : "The match goes on without you.";
+            confirmPanel.SetActive(true);
+        }
 
         void SetPaused(bool open)
         {

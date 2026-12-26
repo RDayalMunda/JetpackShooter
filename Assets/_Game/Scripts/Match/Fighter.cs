@@ -4,7 +4,8 @@ using UnityEngine;
 namespace JetpackShooter
 {
     /// <summary>
-    /// One participant of a match, human or bot: name, score, dying and coming back. The
+    /// One participant of a match: name, score, dying and coming back. It is controlled by the
+    /// player of this device, by a bot, or by someone on another device. The
     /// <see cref="Match"/> decides when and where fighters spawn.
     /// </summary>
     [RequireComponent(typeof(Health), typeof(PlayerController), typeof(PlayerCombat))]
@@ -24,6 +25,7 @@ namespace JetpackShooter
         PlayerController controller;
         PlayerCombat combat;
         PlayerInteraction interaction;
+        RemoteBody remoteBody;
         PlayerMotor motor;
         CharacterController hitbox;
         PrefabPool pool;
@@ -34,7 +36,14 @@ namespace JetpackShooter
         public event Action Spawned;
         /// <summary>Raised after dying. The second value is who did it, or null for a fall.</summary>
         public event Action<Fighter, Fighter> Died;
+        public event Action<Fighter, DamageInfo> Hurt;
 
+        /// <summary>The same on every device.</summary>
+        public byte Id { get; set; }
+        /// <summary>Counts lives, so that late messages about an earlier one can be told apart.</summary>
+        public byte Life { get; set; }
+        /// <summary>Someone on another device controls this one.</summary>
+        public bool IsRemote { get; private set; }
         public Health Health { get; private set; }
         public PlayerCombat Combat => combat;
         public string DisplayName { get => displayName; set => displayName = value; }
@@ -50,6 +59,9 @@ namespace JetpackShooter
         public bool IsInPlay { get; private set; }
         public bool IsHurt => Health.Current < Health.Max;
         public bool IsProtected => protectionLeft > 0f;
+        /// <summary>The newest movement, ready to send. Someone else's is passed on as it came.</summary>
+        public Motion Motion => IsRemote ? remoteBody.Latest : new Motion(controller.SimulatedTime, Life, motor.State);
+        public bool HasMotion => !IsRemote || remoteBody.HasMotion;
         public Vector3 Velocity => motor.State.Velocity;
         public Vector3 ChestPosition => motor.State.Position + Vector3.up * (motor.State.Height * 0.65f);
 
@@ -61,6 +73,7 @@ namespace JetpackShooter
             controller = GetComponent<PlayerController>();
             combat = GetComponent<PlayerCombat>();
             interaction = GetComponent<PlayerInteraction>();
+            remoteBody = GetComponent<RemoteBody>();
             motor = GetComponent<PlayerMotor>();
             hitbox = GetComponent<CharacterController>();
             parts = visuals.GetComponentsInChildren<Renderer>();
@@ -73,7 +86,6 @@ namespace JetpackShooter
             Health.Damaged += OnDamaged;
             Health.Died += OnDied;
             combat.Attacked += EndProtection;
-            if (interaction != null) interaction.Executed += EndProtection;
         }
 
         void OnDisable()
@@ -81,19 +93,35 @@ namespace JetpackShooter
             Health.Damaged -= OnDamaged;
             Health.Died -= OnDied;
             combat.Attacked -= EndProtection;
-            if (interaction != null) interaction.Executed -= EndProtection;
         }
 
-        public void JoinMatch(PrefabPool prefabPool)
+        public void JoinMatch(Match match, PrefabPool prefabPool)
         {
             pool = prefabPool;
-            combat.Pool = prefabPool;
+            combat.JoinMatch(match, prefabPool);
             Leave();
         }
 
-        public void Spawn(Transform place, float protectionSeconds)
+        public bool IsBot => !IsRemote && TryGetComponent(out BotBrain _);
+
+        /// <summary>Hands the control to another device. Call it right after creating the fighter.</summary>
+        public void MakeRemote()
         {
-            controller.PlaceAt(place); // also turns the hitbox back on
+            IsRemote = true;
+            GetComponent<BotBrain>().enabled = false;
+        }
+
+        /// <summary>Shows someone who was already in the arena when this device came in.</summary>
+        public void Appear(Vector3 position, float yaw, byte life, float health)
+        {
+            Spawn(position, yaw, life, 0f);
+            Health.Set(health);
+        }
+
+        public void Spawn(Vector3 position, float yaw, byte life, float protectionSeconds)
+        {
+            Life = life;
+            controller.PlaceAt(position, yaw); // also turns the hitbox back on
             combat.ResetLoadout();
             Health.ResetToFull();
             protectionLeft = protectionSeconds;
@@ -102,15 +130,32 @@ namespace JetpackShooter
             Body = null;
             IsInPlay = true;
             visuals.SetActive(true);
-            controller.enabled = true;
+            SetMoving(true);
             Spawned?.Invoke();
         }
+
+        void SetMoving(bool moving)
+        {
+            controller.enabled = moving && !IsRemote;
+            if (remoteBody == null) return;
+            if (moving && IsRemote) remoteBody.Restart();
+            else remoteBody.enabled = false;
+        }
+
+        /// <summary>A message from the device that controls this fighter.</summary>
+        public void Move(in Motion motion)
+        {
+            if (IsRemote && IsInPlay && motion.Life == Life) remoteBody.Add(motion);
+        }
+
+        /// <summary>Called when the fighter is far below the arena.</summary>
+        public void Fall() => combat.Match.ReportFall(this);
 
         /// <summary>Takes the fighter out of the arena until the next spawn.</summary>
         public void Leave()
         {
             IsInPlay = false;
-            controller.enabled = false;
+            SetMoving(false);
             hitbox.enabled = false;
             combat.StopAiming();
             if (interaction != null) interaction.Cancel();
@@ -120,7 +165,7 @@ namespace JetpackShooter
         /// <summary>Stops the fighter where they stand, unhurt, once the match is over.</summary>
         public void Freeze()
         {
-            controller.enabled = false;
+            SetMoving(false);
             combat.StopAiming();
             if (interaction != null) interaction.Cancel();
             protectionLeft = 0f;
@@ -141,7 +186,7 @@ namespace JetpackShooter
             }
         }
 
-        void EndProtection()
+        public void EndProtection()
         {
             protectionLeft = 0f;
             Health.Invulnerable = false;
@@ -151,6 +196,7 @@ namespace JetpackShooter
         {
             flashLeft = 0.08f;
             SetFlash(flash);
+            Hurt?.Invoke(this, damage);
         }
 
         void OnDied(DamageInfo damage)
