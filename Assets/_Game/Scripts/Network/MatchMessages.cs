@@ -22,7 +22,7 @@ namespace JetpackShooter
     public struct Motion : INetworkSerializable
     {
         [Flags]
-        enum Flags : byte { Grounded = 1, Crouching = 2, Jetpack = 4 }
+        enum Flags : byte { Grounded = 1, Crouching = 2, Jetpack = 4, Dash = 8 }
 
         public float Time;
         public Vector3 Position;
@@ -43,7 +43,8 @@ namespace JetpackShooter
             yaw = PackAngle(state.Yaw);
             pitch = PackAngle(state.Pitch);
             height = (byte)Mathf.RoundToInt(state.Height * 100f);
-            flags = (state.Grounded ? Flags.Grounded : 0) | (state.Crouching ? Flags.Crouching : 0) | (state.JetpackActive ? Flags.Jetpack : 0);
+            flags = (state.Grounded ? Flags.Grounded : 0) | (state.Crouching ? Flags.Crouching : 0)
+                | (state.JetpackActive ? Flags.Jetpack : 0) | (state.DashLeft > 0f ? Flags.Dash : 0);
         }
 
         public PlayerState ToState() => new PlayerState
@@ -55,7 +56,9 @@ namespace JetpackShooter
             Height = height / 100f,
             Grounded = (flags & Flags.Grounded) != 0,
             Crouching = (flags & Flags.Crouching) != 0,
-            JetpackActive = (flags & Flags.Jetpack) != 0
+            JetpackActive = (flags & Flags.Jetpack) != 0,
+            // Others only need to know that a dash is going on, not how much of it is left.
+            DashLeft = (flags & Flags.Dash) != 0 ? PlayerController.TickInterval : 0f
         };
 
         static ushort PackAngle(float angle) => (ushort)(Mathf.RoundToInt(Mathf.Repeat(angle, 360f) / 360f * 65536f) & 0xFFFF);
