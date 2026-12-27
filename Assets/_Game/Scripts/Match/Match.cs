@@ -22,6 +22,7 @@ namespace JetpackShooter
         [SerializeField] Fighter localPlayer;
         [SerializeField] Fighter botPrefab;
         [SerializeField] PrefabPool pool;
+        [SerializeField] BulletSmoke bulletSmoke;
         [SerializeField] PickupField pickups;
         [SerializeField] HealthPack[] healthPacks;
         [SerializeField] Transform[] spawnPoints;
@@ -48,6 +49,7 @@ namespace JetpackShooter
         public IReadOnlyList<Fighter> Standings => standings;
         public Fighter LocalPlayer => localPlayer;
         public PickupField Pickups => pickups;
+        public BulletSmoke BulletSmoke => bulletSmoke;
         public IReadOnlyList<HealthPack> HealthPacks => healthPacks;
         /// <summary>This device is the host.</summary>
         public bool Decides { get; private set; }

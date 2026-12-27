@@ -35,7 +35,7 @@ namespace JetpackShooter
         Fighter shooter;
         WeaponDefinition weapon;
         PrefabPool pool;
-        Vector3 velocity;
+        Vector3 velocity, smokeFrom;
         float damage, age, trailLeft;
         int wallsLeft;
         bool spent;
@@ -51,6 +51,7 @@ namespace JetpackShooter
             wallsLeft = ThinWalls.MaxPerBullet;
             age = 0f;
             spent = false;
+            smokeFrom = transform.position;
             float fast = weapon.bulletSpeed / normalSpeed;
             trail.time = normalTrailSeconds * fast * fast;
             trail.widthMultiplier = normalTrailWidth * fast;
@@ -79,6 +80,7 @@ namespace JetpackShooter
                 if (!TryPierce(hit, direction, out Vector3 exit))
                 {
                     transform.position = hit.Point;
+                    LeaveSmoke();
                     Finish();
                     return;
                 }
@@ -87,7 +89,15 @@ namespace JetpackShooter
             }
 
             transform.SetPositionAndRotation(from + direction * Mathf.Max(left, 0f), Quaternion.LookRotation(direction));
-            if (age >= lifetime) Finish();
+            bool isLate = age >= lifetime;
+            if (isLate || (transform.position - smokeFrom).sqrMagnitude >= BulletSmoke.PieceLength * BulletSmoke.PieceLength) LeaveSmoke();
+            if (isLate) Finish();
+        }
+
+        void LeaveSmoke()
+        {
+            owner.Match.BulletSmoke.Add(smokeFrom, transform.position, shooter == owner.Match.LocalPlayer);
+            smokeFrom = transform.position;
         }
 
         void Hit(in BulletHit hit, Vector3 direction)
