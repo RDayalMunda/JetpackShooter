@@ -25,10 +25,12 @@ namespace JetpackShooter
         [SerializeField] float minPush = 2.5f;
 
         [Header("Going through walls")]
-        [Tooltip("In meters. The arena's floor and outer walls are 1 meter thick.")]
+        [Tooltip("In meters, straight through. Everything thinner has a striped material in the arena. The floor and the outer walls are 1 meter thick.")]
         [SerializeField] float maxWallThickness = 0.95f;
+        [Tooltip("The longest way through a wall that is hit at an angle.")]
+        [SerializeField] float maxWayThrough = 3f;
         [Tooltip("Part of the damage left after each wall.")]
-        [SerializeField, Range(0f, 1f)] float damageKept = 0.6f;
+        [SerializeField, Range(0f, 1f)] float damageKept = 0.8f;
         [SerializeField] int maxWalls = 3;
 
         PlayerCombat owner;
@@ -112,10 +114,9 @@ namespace JetpackShooter
             exit = default;
             if (wallsLeft <= 0 || hit.Wall == null) return false;
 
-            // Looking back from behind the wall finds its far side. A thicker wall would contain
-            // the starting point, and then there is nothing to find.
-            var back = new Ray(hit.Point + direction * maxWallThickness, -direction);
-            if (!hit.Wall.Raycast(back, out RaycastHit far, maxWallThickness)) return false;
+            // The angle does not matter, so a player can trust the stripes on thin walls.
+            if (!FindFarSide(hit, -hit.Normal, maxWallThickness, out _)) return false;
+            if (!FindFarSide(hit, direction, maxWayThrough, out RaycastHit far)) return false;
             exit = far.point + direction * 0.01f;
             // Another wall may stand directly behind it.
             if (Physics.CheckSphere(exit, 0.004f, Layers.Walls, QueryTriggerInteraction.Ignore)) return false;
@@ -125,6 +126,13 @@ namespace JetpackShooter
             pool.Get(impactPrefab, exit, Quaternion.LookRotation(direction));
             return true;
         }
+
+        /// <summary>
+        /// Looks back from behind the wall. A thicker wall would contain the starting point, and
+        /// then there is nothing to find.
+        /// </summary>
+        static bool FindFarSide(in BulletHit hit, Vector3 direction, float distance, out RaycastHit far) =>
+            hit.Wall.Raycast(new Ray(hit.Point + direction * distance, -direction), out far, distance);
 
         /// <summary>The trail has to fade before the bullet can be used again.</summary>
         void Finish()

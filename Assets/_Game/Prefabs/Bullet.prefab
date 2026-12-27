@@ -175,7 +175,8 @@ MonoBehaviour:
   pushPerDamage: 0.05
   minPush: 2.5
   maxWallThickness: 0.95
-  damageKept: 0.6
+  maxWayThrough: 3
+  damageKept: 0.8
   maxWalls: 3
 --- !u!1 &9080998579903433536
 GameObject:

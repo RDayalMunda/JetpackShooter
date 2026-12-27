@@ -2323,7 +2323,7 @@ MonoBehaviour:
     Frags: 2
     Flashes: 1
     Mines: 0
-  maxGrenades: 6
+  maxGrenades: 5
   throwSpeed: 16
   secondsBetweenThrows: 0.6
 --- !u!114 &6982642045391731435

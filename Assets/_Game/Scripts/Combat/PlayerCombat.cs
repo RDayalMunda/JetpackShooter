@@ -39,7 +39,7 @@ namespace JetpackShooter
         [Tooltip("What a new life begins with.")]
         [SerializeField] GrenadeSet firstGrenades = new GrenadeSet(2, 1, 0);
         [Tooltip("All kinds together.")]
-        [SerializeField] int maxGrenades = 6;
+        [SerializeField] int maxGrenades = 5;
         [SerializeField] float throwSpeed = 16f;
         [SerializeField] float secondsBetweenThrows = 0.6f;
 
