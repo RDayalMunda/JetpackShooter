@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace JetpackShooter
@@ -13,16 +14,34 @@ namespace JetpackShooter
         [SerializeField] Material cutout;
 
         SkinnedMeshRenderer[] parts;
+        /// <summary>What a mod brought along.</summary>
+        readonly List<Object> added = new List<Object>();
         MaterialPropertyBlock block;
         bool isFading;
 
-        void Awake() => Dress();
+        void Awake()
+        {
+            Dress();
+            CharacterMod.Changed += Redress;
+        }
+
+        void OnDestroy() => CharacterMod.Changed -= Redress;
+
+        void Redress()
+        {
+            foreach (Object thing in added) Destroy(thing);
+            added.Clear();
+            body.gameObject.SetActive(true);
+            parts = null;
+            isFading = false;
+            Dress();
+        }
 
         /// <summary>Can be called early by anyone who needs the final bones or renderers.</summary>
         public Renderer[] Dress()
         {
             if (parts == null)
-                parts = CharacterMod.Current?.Dress(transform, body, solid, cutout, fading) ?? new[] { body };
+                parts = CharacterMod.Current?.Dress(transform, body, solid, cutout, fading, added) ?? new[] { body };
             return parts;
         }
 

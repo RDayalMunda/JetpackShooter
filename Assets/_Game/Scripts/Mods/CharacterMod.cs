@@ -15,7 +15,7 @@ namespace JetpackShooter
     /// </summary>
     public class CharacterMod
     {
-        const string FileName = "player.glb";
+        public const string FileName = "player.glb";
         const long LargestFile = 64 * 1024 * 1024;
         const string PhysicsPrefix = "phys_";
         static readonly string[] NeededBones =
@@ -29,6 +29,13 @@ namespace JetpackShooter
         public static CharacterMod Current { get; private set; }
         /// <summary>What was loaded or what went wrong, for the menu. Empty without a mod.</summary>
         public static string Notice { get; private set; } = "";
+        /// <summary>Another character is in use.</summary>
+        public static event Action Changed;
+        /// <summary>The mods that were tried so far, each with the reason why it cannot be used, or null.</summary>
+        static readonly Dictionary<string, string> problems = new Dictionary<string, string>();
+
+        /// <summary>The name of its folder.</summary>
+        public readonly string name;
 
         readonly GlbFile file;
         readonly Dictionary<string, GlbFile.Bone> bones;
@@ -36,40 +43,81 @@ namespace JetpackShooter
         Mesh[] meshes;
         Material[] solid, fading;
 
-        /// <summary>The Mods folder is next to the game's exe file, or in the project folder in the Editor.</summary>
-        static string Folder => Path.Combine(Application.dataPath, "..", "Mods");
-
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void LoadFirst()
         {
             Current = null;
+            Changed = null;
+            problems.Clear();
+            Load();
+        }
+
+        /// <summary>
+        /// Loads the mod that the player chose. Without a choice, or if the chosen mod is gone, it is
+        /// the first one that works.
+        /// </summary>
+        static void Load()
+        {
+            Current = null;
             Notice = "";
-#if UNITY_STANDALONE || UNITY_EDITOR
-            string name = null;
+            string choice = ModFolder.GetChoice(FileName);
+            if (choice == ModFolder.None) return;
+            List<string> mods = ModFolder.With(FileName);
+            if (mods.Contains(choice)) mods = new List<string> { choice };
+            foreach (string mod in mods)
+            {
+                Current = Open(mod);
+                if (Current == null) continue;
+                Notice = $"Character mod: {mod}";
+                Debug.Log(Notice);
+                return;
+            }
+            if (mods.Count > 0)
+                Notice = $"The character mod \"{mods[0]}\" could not be loaded. {problems[mods[0]]} The default character is used.";
+        }
+
+        /// <summary>Changes the character at once and remembers the choice. Not during a match.</summary>
+        public static void Use(string mod)
+        {
+            CharacterMod old = Current;
+            ModFolder.SetChoice(FileName, mod);
+            Load();
+            Changed?.Invoke();
+            old?.Destroy();
+        }
+
+        /// <summary>Why a mod cannot be used, or null if it can.</summary>
+        public static string FindProblem(string mod)
+        {
+            // One that did not work is tried again, because the file may have been corrected.
+            bool works = problems.TryGetValue(mod, out string problem) && problem == null;
+            if (!works) Open(mod)?.Destroy();
+            return problems[mod];
+        }
+
+        /// <summary>Null if the mod cannot be used. Then the reason is in the list of problems.</summary>
+        static CharacterMod Open(string mod)
+        {
             try
             {
-                if (!Directory.Exists(Folder)) return;
-                string path = Directory.GetDirectories(Folder).OrderBy(folder => folder, StringComparer.OrdinalIgnoreCase)
-                    .Select(folder => Path.Combine(folder, FileName)).FirstOrDefault(File.Exists);
-                if (path == null) return;
-                name = Path.GetFileName(Path.GetDirectoryName(path));
+                string path = ModFolder.PathOf(mod, FileName);
                 if (new FileInfo(path).Length > LargestFile) throw new ModException("The file is larger than 64 MB.");
-                Current = new CharacterMod(File.ReadAllBytes(path));
-                Notice = $"Character mod: {name}";
-                Debug.Log(Notice);
+                var opened = new CharacterMod(mod, File.ReadAllBytes(path));
+                problems[mod] = null;
+                return opened;
             }
             catch (Exception problem)
             {
                 // Whatever is wrong with someone's file, the game goes on with its own character.
-                string reason = problem is ModException ? problem.Message : "The file is damaged or not a model the game can read.";
-                Notice = $"The character mod \"{name}\" could not be loaded. {reason} The default character is used.";
-                Debug.LogWarning($"{Notice}\n{problem}");
+                problems[mod] = problem is ModException ? problem.Message : "The file is damaged or not a model the game can read.";
+                Debug.LogWarning($"The character mod \"{mod}\" could not be loaded. {problem}");
+                return null;
             }
-#endif
         }
 
-        CharacterMod(byte[] glb)
+        CharacterMod(string name, byte[] glb)
         {
+            this.name = name;
             file = new GlbFile(glb);
             if (file.parts.Count == 0) throw new ModException("There is no model on its skeleton.");
             bones = new Dictionary<string, GlbFile.Bone>();
@@ -103,8 +151,21 @@ namespace JetpackShooter
                 throw new ModException("Its arms are not straight out to the sides in the rest pose.");
         }
 
-        /// <summary>Hangs the model on a skeleton of the game, in any pose, in place of the default skin.</summary>
-        public SkinnedMeshRenderer[] Dress(Transform model, SkinnedMeshRenderer original, Material solidLook, Material cutoutLook, Material fadingLook)
+        /// <summary>Frees its memory. Nobody may wear it any more.</summary>
+        void Destroy()
+        {
+            foreach (Texture2D texture in textures) UnityEngine.Object.Destroy(texture);
+            if (meshes == null) return;
+            foreach (Mesh mesh in meshes) UnityEngine.Object.Destroy(mesh);
+            foreach (Material material in solid.Concat(fading)) UnityEngine.Object.Destroy(material);
+        }
+
+        /// <summary>
+        /// Hangs the model on a skeleton of the game, in any pose, in place of the default skin.
+        /// Everything that has to go when it is taken off again is put in the list.
+        /// </summary>
+        public SkinnedMeshRenderer[] Dress(Transform model, SkinnedMeshRenderer original, Material solidLook, Material cutoutLook, Material fadingLook,
+            List<UnityEngine.Object> added)
         {
             // How the skeleton stood when the default character was made, measured from the model.
             Matrix4x4 toSkin = original.transform.worldToLocalMatrix * model.localToWorldMatrix;
@@ -126,13 +187,14 @@ namespace JetpackShooter
                 // A bone of its own, such as hair. It keeps its distance to the bone it hangs on.
                 string holder = bone.parent?.name ?? "Hips";
                 Vector3 rest = Rest(holder) + (bone.position - bones[holder].position) * scale;
-                Transform added = new GameObject(bone.name).transform;
-                added.gameObject.layer = model.gameObject.layer;
-                added.SetParent(skeleton[holder], false);
-                added.SetLocalPositionAndRotation(toBone[holder].MultiplyPoint3x4(rest), toBone[holder].rotation);
-                skeleton[bone.name] = added;
+                Transform extra = new GameObject(bone.name).transform;
+                added.Add(extra.gameObject);
+                extra.gameObject.layer = model.gameObject.layer;
+                extra.SetParent(skeleton[holder], false);
+                extra.SetLocalPositionAndRotation(toBone[holder].MultiplyPoint3x4(rest), toBone[holder].rotation);
+                skeleton[bone.name] = extra;
                 toBone[bone.name] = Matrix4x4.Translate(-rest);
-                if (bone.name.StartsWith(PhysicsPrefix, StringComparison.OrdinalIgnoreCase)) loose.Add(added);
+                if (bone.name.StartsWith(PhysicsPrefix, StringComparison.OrdinalIgnoreCase)) loose.Add(extra);
             }
 
             if (meshes == null) meshes = file.parts.Select(part => MakeMesh(part, scale, toBone)).ToArray();
@@ -147,6 +209,7 @@ namespace JetpackShooter
             {
                 var part = new GameObject("Mod Part") { layer = original.gameObject.layer };
                 part.transform.SetParent(model, false);
+                added.Add(part);
                 SkinnedMeshRenderer skin = skins[i] = part.AddComponent<SkinnedMeshRenderer>();
                 skin.sharedMesh = meshes[i];
                 skin.bones = Array.ConvertAll(file.parts[i].bones, bone => skeleton[bone.name]);
@@ -156,7 +219,12 @@ namespace JetpackShooter
                 skin.shadowCastingMode = original.shadowCastingMode;
                 skin.sharedMaterial = solid[i];
             }
-            if (loose.Count > 0) model.gameObject.AddComponent<SwingingBones>().Begin(loose, skeleton["Head"], skeleton["UpperChest"], skeleton["Hips"]);
+            if (loose.Count > 0)
+            {
+                var swinging = model.gameObject.AddComponent<SwingingBones>();
+                swinging.Begin(loose, skeleton["Head"], skeleton["UpperChest"], skeleton["Hips"]);
+                added.Add(swinging);
+            }
             original.gameObject.SetActive(false);
             return skins;
         }

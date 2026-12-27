@@ -9,11 +9,15 @@ namespace JetpackShooter
     {
         [SerializeField] Room room;
         [SerializeField] NetworkSession session;
-        [SerializeField] GameObject homePanel, localGamePanel, joinPanel, lobbyPanel, settingsPanel, gameOptionsPanel;
+        [SerializeField] GameObject homePanel, localGamePanel, joinPanel, lobbyPanel, settingsPanel, gameOptionsPanel, modsPanel;
         [SerializeField] ControlsScreen controls;
         [SerializeField] InputField nameField;
         [SerializeField] Button localGameButton, settingsButton, exitButton, hostButton, joinButton, backButton, joinBackButton;
         [SerializeField] Button controlsButton, gameOptionsButton, settingsBackButton, controlsBackButton, gameOptionsBackButton;
+        [Tooltip("Takes the place of the character button when there are mods.")]
+        [SerializeField] Button modsButton;
+        [SerializeField] Button modsBackButton;
+        [SerializeField] GameObject characterButton;
         [Tooltip("Why the last room ended, or could not be opened.")]
         [SerializeField] Text homeNotice, localGameNotice;
         [Tooltip("The character mod in use, or why it could not be loaded.")]
@@ -21,7 +25,6 @@ namespace JetpackShooter
 
         void Awake()
         {
-            characterNotice.text = CharacterMod.Notice;
             nameField.characterLimit = PlayerProfile.MaxNameLength;
             nameField.onEndEdit.AddListener(SaveName);
             localGameButton.onClick.AddListener(() => Open(localGamePanel));
@@ -31,6 +34,8 @@ namespace JetpackShooter
             settingsBackButton.onClick.AddListener(() => Open(homePanel));
             gameOptionsButton.onClick.AddListener(() => Open(gameOptionsPanel));
             gameOptionsBackButton.onClick.AddListener(() => Open(settingsPanel));
+            modsButton.onClick.AddListener(() => Open(modsPanel));
+            modsBackButton.onClick.AddListener(() => Open(homePanel));
             exitButton.onClick.AddListener(Exit);
             hostButton.onClick.AddListener(() => session.Host(PlayerProfile.Name));
             joinButton.onClick.AddListener(() => Open(joinPanel));
@@ -63,7 +68,7 @@ namespace JetpackShooter
                 if (!controls.GoBack()) Open(settingsPanel);
             }
             else if (gameOptionsPanel.activeSelf) Open(settingsPanel);
-            else if (localGamePanel.activeSelf || settingsPanel.activeSelf) Open(homePanel);
+            else if (localGamePanel.activeSelf || settingsPanel.activeSelf || modsPanel.activeSelf) Open(homePanel);
         }
 
         void SaveName(string typed)
@@ -80,7 +85,7 @@ namespace JetpackShooter
 
         /// <summary>One of the screens that a player can be on without a room, besides the first one.</summary>
         bool IsBeforeLobby => localGamePanel.activeSelf || joinPanel.activeSelf || settingsPanel.activeSelf
-            || gameOptionsPanel.activeSelf || controls.gameObject.activeSelf;
+            || gameOptionsPanel.activeSelf || modsPanel.activeSelf || controls.gameObject.activeSelf;
 
         void ShowNotice()
         {
@@ -102,13 +107,23 @@ namespace JetpackShooter
 
         void Show(GameObject panel)
         {
+            if (panel == homePanel) ShowMods();
             homePanel.SetActive(panel == homePanel);
             localGamePanel.SetActive(panel == localGamePanel);
             joinPanel.SetActive(panel == joinPanel);
             lobbyPanel.SetActive(panel == lobbyPanel);
             settingsPanel.SetActive(panel == settingsPanel);
             gameOptionsPanel.SetActive(panel == gameOptionsPanel);
+            modsPanel.SetActive(panel == modsPanel);
             controls.gameObject.SetActive(panel == controls.gameObject);
+        }
+
+        void ShowMods()
+        {
+            bool any = ModFolder.With(CharacterMod.FileName).Count > 0;
+            modsButton.gameObject.SetActive(any);
+            characterButton.SetActive(!any);
+            characterNotice.text = CharacterMod.Notice;
         }
 
         static void Exit()

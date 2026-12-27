@@ -31,11 +31,11 @@ Character mods work in the Windows version of the game. A finished example is in
    ```
 3. Start the game. The main menu shows your character and its name.
 
-To go back to the default character, take the folder out of `Mods` and start the game again.
+To change the character, open **Mods** in the main menu. It lists the default character and every mod in the folder. Your choice is used at once and is remembered. The button is only there when the folder has a mod.
 
 - The mod replaces the body of everyone you see: bots, other players and the one in the menu. Only you see it. Your friends see what is in their own `Mods` folder.
-- With several mods in the folder, the game uses the first one by name.
-- If a file cannot be used, the main menu says why, and the game uses the default character.
+- Until you choose, or if the mod you chose is gone, the game uses the first one by name that works.
+- If a file cannot be used, the Mods screen says why. Correct the file and open the screen again.
 
 ## Rules
 
