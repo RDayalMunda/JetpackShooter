@@ -81,6 +81,9 @@ MonoBehaviour:
   bounds:
     m_Center: {x: 0, y: 0, z: 0}
     m_Extent: {x: 0.08499999, y: 0.16189837, z: 0.35517514}
+  grip: {x: 0, y: -0.06, z: -0.27}
+  support: {x: 0, y: -0.15, z: 0.15}
+  hasForeGrip: 1
 --- !u!1001 &4821996743902867456
 PrefabInstance:
   m_ObjectHideFlags: 0

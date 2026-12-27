@@ -23,7 +23,7 @@ namespace JetpackShooter
         [SerializeField] GameObject visuals;
         [Tooltip("The body left behind on death.")]
         [SerializeField] Ragdoll bodyPrefab;
-        [Tooltip("The living body whose pose it takes over. Empty for the player looking through these eyes.")]
+        [Tooltip("The living body whose pose it takes over.")]
         [SerializeField] Transform skeleton;
         [SerializeField] Color hitColor = Color.white;
 
@@ -111,7 +111,7 @@ namespace JetpackShooter
             remoteBody = GetComponent<RemoteBody>();
             motor = GetComponent<PlayerMotor>();
             hitbox = GetComponent<CharacterController>();
-            parts = visuals.GetComponentsInChildren<MeshRenderer>();
+            parts = Array.FindAll(visuals.GetComponentsInChildren<Renderer>(), part => part is MeshRenderer || part is SkinnedMeshRenderer);
             flash = new MaterialPropertyBlock();
             flash.SetColor(BaseColor, hitColor);
         }

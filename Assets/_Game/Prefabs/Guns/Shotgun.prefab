@@ -50,6 +50,9 @@ MonoBehaviour:
   bounds:
     m_Center: {x: 0, y: -0.022246182, z: 0.34251732}
     m_Extent: {x: 0.02983172, y: 0.11406876, z: 0.6999999}
+  grip: {x: 0, y: -0.04, z: 0}
+  support: {x: 0, y: -0.03, z: 0.5}
+  hasForeGrip: 1
 --- !u!1 &1953547091778164200
 GameObject:
   m_ObjectHideFlags: 0

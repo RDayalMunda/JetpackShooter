@@ -6,8 +6,8 @@ namespace JetpackShooter
     public enum BodyZone { Torso, Limb, Head }
 
     /// <summary>
-    /// Where a bullet hits a fighter. It uses the blocks the body is drawn with, in the pose they
-    /// are in right now, so what a player sees is what they hit. Walking, explosions and melee
+    /// Where a bullet hits a fighter. It uses blocks that fill the parts of the body and move with its
+    /// bones, in the pose they are in right now, so what a player sees is what they hit. Walking, explosions and melee
     /// use the simpler capsule of the <see cref="CharacterController"/> instead.
     /// </summary>
     public class BodyShape : MonoBehaviour
@@ -20,7 +20,7 @@ namespace JetpackShooter
         [Serializable]
         public struct Part
         {
-            [Tooltip("Scaled like the block it stands for, which is 1 meter wide without scaling.")]
+            [Tooltip("Its scale is the size of the block in meters.")]
             public Transform block;
             public BodyZone zone;
         }
