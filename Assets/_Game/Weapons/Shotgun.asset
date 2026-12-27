@@ -24,7 +24,6 @@ MonoBehaviour:
   pelletsPerShot: 8
   spread: 5
   bulletSpeed: 49
-  piercesWalls: 0
   aimedSpread: 3
   aimFieldOfView: 62
   aimSeconds: 0.18

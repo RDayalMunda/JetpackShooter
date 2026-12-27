@@ -26,8 +26,6 @@ namespace JetpackShooter
         [Tooltip("Largest angle a bullet can stray without aiming, in degrees.")]
         public float spread = 0.6f;
         public float bulletSpeed = 63f;
-        [Tooltip("Bullets go through thin walls, losing some damage at each one.")]
-        public bool piercesWalls;
 
         [Header("Aiming")]
         [Tooltip("Largest angle a bullet can stray while aiming, in degrees.")]
