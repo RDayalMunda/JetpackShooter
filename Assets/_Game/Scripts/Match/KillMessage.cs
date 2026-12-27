@@ -5,7 +5,7 @@ namespace JetpackShooter
     /// <summary>Puts a death into words: who did it, to whom, and with what.</summary>
     public static class KillMessage
     {
-        /// <summary>For everyone, for example "Ram killed Bot 2 with Rifle".</summary>
+        /// <summary>For everyone, for example "Ram killed Bot 2 with M4A1".</summary>
         public static string ForAll(Fighter victim)
         {
             Fighter killer = victim.LastKiller;

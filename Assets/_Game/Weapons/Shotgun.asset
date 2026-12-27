@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1450d5ef23aa0804d8f53a13e0afaa5b, type: 3}
   m_Name: Shotgun
   m_EditorClassIdentifier: JetpackShooter::JetpackShooter.WeaponDefinition
-  displayName: Shotgun
+  displayName: Remington 870
   model: {fileID: 1929641077708786841, guid: d33a7c345a6b913498386002fec4b0da, type: 3}
   icon: {fileID: 21300000, guid: 26565107e10db684cb08188def378664, type: 3}
   fires: 0

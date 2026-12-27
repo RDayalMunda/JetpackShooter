@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1450d5ef23aa0804d8f53a13e0afaa5b, type: 3}
   m_Name: MiniPistol
   m_EditorClassIdentifier: JetpackShooter::JetpackShooter.WeaponDefinition
-  displayName: Mini Pistol
+  displayName: M1911
   model: {fileID: 6724257813855304449, guid: 603cc9e80327eb242bfcdf7125d2709f, type: 3}
   icon: {fileID: 21300000, guid: 153585b996798ca4c95a78d6352e648a, type: 3}
   fires: 0

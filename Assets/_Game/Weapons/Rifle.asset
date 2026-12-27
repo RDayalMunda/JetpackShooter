@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1450d5ef23aa0804d8f53a13e0afaa5b, type: 3}
   m_Name: Rifle
   m_EditorClassIdentifier: JetpackShooter::JetpackShooter.WeaponDefinition
-  displayName: Rifle
+  displayName: M4A1
   model: {fileID: 5007130890359514452, guid: 1c7269f4df560a948b4a984da54c152f, type: 3}
   icon: {fileID: 21300000, guid: 036fcde0855dff944be7758c248068cc, type: 3}
   fires: 0

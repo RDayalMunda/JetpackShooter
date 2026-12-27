@@ -8,14 +8,14 @@ namespace JetpackShooter
 {
     /// <summary>
     /// Understands and carries out what is typed in the cheat terminal: an action, then who, then
-    /// what, for example "give 1 rifle". It only changes things through the host's match, which
+    /// what, for example "give 1 m4a1". It only changes things through the host's match, which
     /// tells the other devices.
     /// </summary>
     public class CheatCommands
     {
         const string Help =
             "Who: me or 0, a number from \"players\", or all\n" +
-            "give me rifle  |  take me rifle\n" +
+            "give me m4a1  |  take me m4a1\n" +
             "give 1 mine 3  |  take 1 mine   (also frag, flash)\n" +
             "make me god  |  make me human\n" +
             "give 1 unlimited ammo  |  take 1 unlimited ammo\n" +
@@ -64,8 +64,8 @@ namespace JetpackShooter
                 case "help": return Help;
                 case "players": return ListPlayers();
                 case "bots": return SetBots(words);
-                case "give": return ForEach(words, "give me rifle", Give);
-                case "take": return ForEach(words, "take me rifle", Take);
+                case "give": return ForEach(words, "give me m4a1", Give);
+                case "take": return ForEach(words, "take me m4a1", Take);
                 case "make": return ForEach(words, "make me god", Make);
                 case "drain": return ForEach(words, "drain 1", (who, what) => Drain(who, true));
                 case "undrain": return ForEach(words, "undrain 1", (who, what) => Drain(who, false));
@@ -242,19 +242,22 @@ namespace JetpackShooter
             throw new Mistake($"Write it like this: {what[0]} 3");
         }
 
-        /// <summary>Spaces do not matter, and the last part of a name is enough when only one gun ends with it.</summary>
+        /// <summary>
+        /// Finds a gun by its name or its type, such as "m4a1" or "rifle". Spaces and dashes do not
+        /// matter, and the last part is enough when only one gun ends with it.
+        /// </summary>
         WeaponDefinition FindWeapon(string[] what)
         {
-            string name = string.Concat(what);
+            string typed = Simple(string.Concat(what));
             IReadOnlyList<WeaponDefinition> all = match.Link.Catalog.Weapons;
-            WeaponDefinition exact = all.FirstOrDefault(weapon => ShortName(weapon) == name);
+            WeaponDefinition exact = all.FirstOrDefault(weapon => Simple(weapon.displayName) == typed || Simple(weapon.name) == typed);
             if (exact != null) return exact;
-            List<WeaponDefinition> similar = all.Where(weapon => ShortName(weapon).EndsWith(name)).ToList();
+            List<WeaponDefinition> similar = all.Where(weapon => Simple(weapon.displayName).EndsWith(typed) || Simple(weapon.name).EndsWith(typed)).ToList();
             if (similar.Count == 1) return similar[0];
-            throw new Mistake($"There is no \"{string.Join(" ", what)}\". Guns: {string.Join(", ", all.Select(ShortName))}. Throwables: frag, flash, mine.");
+            throw new Mistake($"There is no \"{string.Join(" ", what)}\". Guns: {string.Join(", ", all.Select(weapon => Simple(weapon.displayName)))}. Throwables: frag, flash, mine.");
         }
 
-        static string ShortName(WeaponDefinition weapon) => weapon.displayName.Replace(" ", "").ToLowerInvariant();
+        static string Simple(string name) => name.Replace(" ", "").Replace("-", "").ToLowerInvariant();
     }
 }
 #endif

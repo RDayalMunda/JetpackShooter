@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1450d5ef23aa0804d8f53a13e0afaa5b, type: 3}
   m_Name: LightSniper
   m_EditorClassIdentifier: JetpackShooter::JetpackShooter.WeaponDefinition
-  displayName: Light Sniper
+  displayName: M24
   model: {fileID: 7135170347890875506, guid: d73eaaca8f4ab92448fce519ebd742cb, type: 3}
   icon: {fileID: 21300000, guid: c57451138e90bef46b09773fe894cc96, type: 3}
   fires: 0
