@@ -111,7 +111,7 @@ namespace JetpackShooter
             return false;
         }
 
-        /// <summary>The grass around the local player bends down on this device, or they would see nothing else.</summary>
+        /// <summary>A local player who hides looks through the grass around them, or they would see nothing else.</summary>
         void LateUpdate()
         {
             bool canHide = localPlayer.IsInPlay && localPlayer.IsCrouching;

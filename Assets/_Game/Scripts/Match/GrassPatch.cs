@@ -12,11 +12,19 @@ namespace JetpackShooter
         [SerializeField] Vector2 size = new Vector2(6f, 6f);
         [Tooltip("How high feet can be above the ground and still count as in the grass.")]
         [SerializeField] float maxHeight = 0.6f;
-        [Tooltip("What is left of the height for a player who crouches in it, so that they can look out.")]
-        [SerializeField, Range(0f, 1f)] float loweredHeight = 0.35f;
-        [SerializeField] float lowerSpeed = 4f;
+        [Tooltip("What the blades use for a player who hides in them, so that they can look out.")]
+        [SerializeField] Material seeThrough;
+        [SerializeField] float fadeSeconds = 0.25f;
 
-        float height = 1f;
+        Renderer[] blades;
+        Material usual;
+        float fade;
+
+        void Awake()
+        {
+            blades = GetComponentsInChildren<Renderer>();
+            usual = blades[0].sharedMaterial;
+        }
 
         public bool Contains(Vector3 feet)
         {
@@ -25,12 +33,19 @@ namespace JetpackShooter
         }
 
         /// <summary>Called every frame. Only changes what this device shows.</summary>
-        public void Show(bool lowered)
+        public void Show(bool lookThrough)
         {
-            float wanted = lowered ? loweredHeight : 1f;
-            if (height == wanted) return;
-            height = Mathf.MoveTowards(height, wanted, lowerSpeed * Time.deltaTime);
-            transform.localScale = new Vector3(1f, height, 1f);
+            float wanted = lookThrough ? 1f : 0f;
+            if (fade == wanted) return;
+            if (fade == 0f) Use(seeThrough);
+            fade = Mathf.MoveTowards(fade, wanted, Time.deltaTime / fadeSeconds);
+            Shader.SetGlobalFloat("_GrassSeeThrough", fade);
+            if (fade == 0f) Use(usual);
+        }
+
+        void Use(Material material)
+        {
+            foreach (Renderer blade in blades) blade.sharedMaterial = material;
         }
 
         void OnDrawGizmosSelected()
