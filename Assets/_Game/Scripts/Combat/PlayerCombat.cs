@@ -42,6 +42,8 @@ namespace JetpackShooter
         [SerializeField] float secondsBetweenThrows = 0.6f;
 
         readonly Gun[] guns = new Gun[SlotCount];
+        /// <summary>Until each gun can fire again. Switching guns back and forth does not shorten it.</summary>
+        readonly float[] shotCooldowns = new float[SlotCount];
         readonly List<Grenade> flying = new List<Grenade>();
         PrefabPool pool;
         /// <summary>The end of the visible gun's barrel, measured from the eyes and turned with the view.</summary>
@@ -126,6 +128,7 @@ namespace JetpackShooter
             CurrentSlot = 0;
             GiftCount = 0;
             cooldown = reloadLeft = switchLeft = throwCooldown = 0f;
+            Array.Clear(shotCooldowns, 0, SlotCount);
             StopAiming();
         }
 
@@ -227,15 +230,21 @@ namespace JetpackShooter
                     SkipMissingGrenade();
                     break;
                 case GiftKind.GunInHand:
-                    guns[gift.Slot] = gift.Gun;
+                    PutInSlot(gift.Slot, gift.Gun);
                     CurrentSlot = gift.Slot;
                     BeginSwitch();
                     break;
                 case GiftKind.Gun:
-                    guns[gift.Slot] = gift.Gun;
+                    PutInSlot(gift.Slot, gift.Gun);
                     if (gift.Slot == CurrentSlot && switchLeft <= 0f) BeginSwitch();
                     break;
             }
+        }
+
+        void PutInSlot(int slot, Gun gun)
+        {
+            guns[slot] = gun;
+            shotCooldowns[slot] = 0f;
         }
 
         /// <summary>Lowers the gun while waiting for the host to hand over another one.</summary>
@@ -260,6 +269,7 @@ namespace JetpackShooter
             cooldown -= dt;
             switchLeft -= dt;
             throwCooldown -= dt;
+            for (int i = 0; i < SlotCount; i++) shotCooldowns[i] -= dt;
             if (UnlimitedAmmo)
                 for (int i = 0; i < SlotCount; i++) guns[i].Spare = guns[i].Definition.reserveSize;
 
@@ -339,7 +349,7 @@ namespace JetpackShooter
             guns[CurrentSlot].Spare -= moved;
         }
 
-        bool CanFire => cooldown <= 0f && !IsReloading && Ammo > 0;
+        bool CanFire => cooldown <= 0f && shotCooldowns[CurrentSlot] <= 0f && !IsReloading && Ammo > 0;
 
         /// <summary>Fires once fire was held for long enough. Letting go starts over.</summary>
         void UpdateCharge(WeaponDefinition weapon, bool pressed, bool held, float dt)
@@ -354,7 +364,7 @@ namespace JetpackShooter
         void TryFire(WeaponDefinition weapon)
         {
             if (!CanFire) return;
-            cooldown = weapon.secondsBetweenShots;
+            shotCooldowns[CurrentSlot] = weapon.secondsBetweenShots;
             guns[CurrentSlot].Loaded--;
 
             // Through a scope the gun is not visible, so the shot leaves from the eye and lands exactly on the crosshair.

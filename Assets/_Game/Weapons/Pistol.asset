@@ -16,10 +16,11 @@ MonoBehaviour:
   model: {fileID: 4349520600977578713, guid: eb7a1ba0f9044c547a4ad708a2089faf, type: 3}
   icon: {fileID: 21300000, guid: c16827e69b0f1934f9b16749190f15ab, type: 3}
   fires: 0
-  automatic: 1
+  automatic: 0
   worth: 1
-  damage: 15
-  secondsBetweenShots: 0.2
+  damage: 45
+  damageKeptPerWall: 0.8
+  secondsBetweenShots: 1
   chargeSeconds: 0
   pelletsPerShot: 1
   spread: 2.4
@@ -28,6 +29,6 @@ MonoBehaviour:
   aimFieldOfView: 58
   aimSeconds: 0.15
   hasScope: 0
-  magazineSize: 12
-  reserveSize: 36
-  reloadSeconds: 0.9
+  magazineSize: 7
+  reserveSize: 21
+  reloadSeconds: 1.3

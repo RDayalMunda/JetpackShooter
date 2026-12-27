@@ -19,7 +19,8 @@ MonoBehaviour:
   automatic: 0
   worth: 4
   damage: 90
-  secondsBetweenShots: 1.3
+  damageKeptPerWall: 0.9
+  secondsBetweenShots: 2
   chargeSeconds: 0
   pelletsPerShot: 1
   spread: 7
@@ -29,5 +30,5 @@ MonoBehaviour:
   aimSeconds: 0.3
   hasScope: 1
   magazineSize: 5
-  reserveSize: 10
-  reloadSeconds: 2.6
+  reserveSize: 15
+  reloadSeconds: 3

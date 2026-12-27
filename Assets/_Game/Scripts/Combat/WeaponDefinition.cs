@@ -19,6 +19,8 @@ namespace JetpackShooter
         [Header("Shot")]
         [Tooltip("Of one bullet. Grenades have their own damage.")]
         public float damage = 20f;
+        [Tooltip("Part of the damage left after each wall that the bullet goes through.")]
+        [Range(0f, 1f)] public float damageKeptPerWall = 0.8f;
         [Min(0.02f)] public float secondsBetweenShots = 0.1f;
         [Tooltip("How long fire has to be held before the shot. Zero fires at once.")]
         [Min(0f)] public float chargeSeconds;

@@ -174,7 +174,6 @@ MonoBehaviour:
   normalTrailWidth: 1
   pushPerDamage: 0.05
   minPush: 2.5
-  damageKept: 0.8
   piercedTrailSeconds: 0.5
   piercedTrailWidth: 2.4
 --- !u!1 &9080998579903433536

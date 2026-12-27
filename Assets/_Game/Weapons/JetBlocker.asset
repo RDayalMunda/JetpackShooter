@@ -19,6 +19,7 @@ MonoBehaviour:
   automatic: 0
   worth: 0
   damage: 0
+  damageKeptPerWall: 0.8
   secondsBetweenShots: 0.5
   chargeSeconds: 2
   pelletsPerShot: 1

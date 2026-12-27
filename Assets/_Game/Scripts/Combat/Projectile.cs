@@ -25,8 +25,6 @@ namespace JetpackShooter
         [SerializeField] float minPush = 2.5f;
 
         [Header("Going through walls")]
-        [Tooltip("Part of the damage left after each wall.")]
-        [SerializeField, Range(0f, 1f)] float damageKept = 0.8f;
         [Tooltip("After a wall, the trail stays at least this long and is at least this wide, like a sniper's, so that the way through can be seen.")]
         [SerializeField] float piercedTrailSeconds = 0.5f;
         [SerializeField] float piercedTrailWidth = 2.4f;
@@ -123,7 +121,7 @@ namespace JetpackShooter
             if (wallsLeft <= 0 || hit.Wall == null || !ThinWalls.TryPass(hit, direction, out exit)) return false;
 
             wallsLeft--;
-            damage *= damageKept;
+            damage *= weapon.damageKeptPerWall;
             trail.time = Mathf.Max(trail.time, piercedTrailSeconds);
             trail.widthMultiplier = Mathf.Max(trail.widthMultiplier, piercedTrailWidth);
             pool.Get(impactPrefab, exit, Quaternion.LookRotation(direction));
