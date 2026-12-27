@@ -12,6 +12,7 @@ namespace JetpackShooter
     public class PlayerCombat : MonoBehaviour
     {
         const float AimDistance = 200f;
+        const float ScopedMuzzleDistance = 0.9f;
         const int SlotCount = 2;
 
         [Header("Weapons")]
@@ -20,9 +21,6 @@ namespace JetpackShooter
         [SerializeField] Projectile bulletPrefab;
         [SerializeField] JetBubble bubblePrefab;
         [SerializeField] GameObject muzzleFlashPrefab;
-        [Tooltip("Where bullets appear, measured from the eyes.")]
-        [SerializeField] Vector3 muzzleOffset = new Vector3(0.22f, -0.16f, 0.9f);
-        [SerializeField] Vector3 aimedMuzzleOffset = new Vector3(0f, -0.06f, 0.9f);
         [SerializeField] float switchSeconds = 0.3f;
 
         [Header("Melee, when every bullet is gone")]
@@ -46,6 +44,8 @@ namespace JetpackShooter
         readonly Gun[] guns = new Gun[SlotCount];
         readonly List<Grenade> flying = new List<Grenade>();
         PrefabPool pool;
+        /// <summary>The end of the visible gun's barrel, measured from the eyes and turned with the view.</summary>
+        Vector3 muzzleOffset;
         PlayerMotor motor;
         Fighter fighter;
         float cooldown, reloadLeft, switchLeft, throwCooldown, charge;
@@ -141,6 +141,9 @@ namespace JetpackShooter
             charging = false;
             charge = 0f;
         }
+
+        /// <summary>Whatever shows the gun tells every frame where its barrel ends, so that bullets come out there.</summary>
+        public void HoldMuzzleAt(Vector3 position) => muzzleOffset = Quaternion.Inverse(motor.AimRotation) * (position - motor.EyePosition);
 
         public Gun GunIn(int slot) => guns[slot];
 
@@ -354,10 +357,11 @@ namespace JetpackShooter
             cooldown = weapon.secondsBetweenShots;
             guns[CurrentSlot].Loaded--;
 
-            // A scoped shot leaves from the eye, so it lands exactly on the crosshair.
-            bool scoped = IsScoped;
-            Vector3 muzzle = SpawnPoint(scoped ? Vector3.forward * aimedMuzzleOffset.z : Vector3.Lerp(muzzleOffset, aimedMuzzleOffset, AimAmount));
-            Vector3 direction = (AimPoint(weapon.fires == Ammunition.Bullets) - muzzle).normalized;
+            // Through a scope the gun is not visible, so the shot leaves from the eye and lands exactly on the crosshair.
+            bool scoped = IsScoped && !fighter.IsBot;
+            Vector3 muzzle = SpawnPoint(scoped ? Vector3.forward * ScopedMuzzleDistance : muzzleOffset);
+            Vector3 target = AimPoint(motor.EyePosition, motor.AimRotation, weapon.fires == Ammunition.Bullets);
+            Vector3 direction = (target - muzzle).normalized;
             if (weapon.fires == Ammunition.Grenades)
             {
                 Toss(GrenadeKind.Launched, muzzle, direction * weapon.bulletSpeed);
@@ -375,10 +379,19 @@ namespace JetpackShooter
             Match.ReportShot(fighter, shot);
         }
 
-        /// <summary>Lets the bullets fly. The same shot looks the same on every device.</summary>
-        public void Play(in Shot shot)
+        /// <summary>
+        /// Lets the bullets fly. The same shot goes to the same place on every device. The others see
+        /// the gun in the hands of a body, not in front of a camera, so there it starts from that one.
+        /// </summary>
+        public void Play(Shot shot)
         {
             Quaternion aim = Quaternion.Euler(shot.Pitch, shot.Yaw, 0f);
+            if (fighter.IsRemote)
+            {
+                Vector3 target = AimPoint(shot.Muzzle, aim, shot.Weapon.fires == Ammunition.Bullets);
+                shot.Muzzle = SpawnPoint(muzzleOffset);
+                aim = Quaternion.LookRotation(target - shot.Muzzle);
+            }
             if (shot.Weapon.fires == Ammunition.JetBubbles)
                 pool.Get(bubblePrefab.gameObject, shot.Muzzle, aim).GetComponent<JetBubble>().Launch(this, fighter, pool, shot.Weapon.bulletSpeed);
             else
@@ -498,13 +511,12 @@ namespace JetpackShooter
         }
 
         /// <summary>
-        /// What the crosshair is on, so bullets from the gun land where the player looks. The gun is
-        /// beside the eye, so a bullet that goes through walls has to be aimed at what is behind them.
+        /// What someone at this place looks at, so bullets from the gun land there. The gun is beside
+        /// the eye, so a bullet that goes through walls has to be aimed at what is behind them.
         /// </summary>
-        Vector3 AimPoint(bool throughWalls)
+        Vector3 AimPoint(Vector3 eye, Quaternion aim, bool throughWalls)
         {
-            Vector3 eye = motor.EyePosition;
-            Vector3 forward = motor.AimRotation * Vector3.forward;
+            Vector3 forward = aim * Vector3.forward;
             float reached = 0f;
             for (int walls = throughWalls ? ThinWalls.MaxPerBullet : 0; reached < AimDistance; walls--)
             {

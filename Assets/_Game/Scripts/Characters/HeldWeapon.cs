@@ -8,16 +8,19 @@ namespace JetpackShooter
         [SerializeField] PlayerCombat combat;
 
         WeaponDefinition shown;
-        GameObject model;
+        GunModel model;
 
         void LateUpdate()
         {
-            if (shown == combat.CurrentWeapon) return;
-            shown = combat.CurrentWeapon;
-            if (model != null) Destroy(model);
-            if (shown == null || shown.model == null) return;
+            if (shown != combat.CurrentWeapon) Show(combat.CurrentWeapon);
+            combat.HoldMuzzleAt(model.Muzzle);
+        }
 
-            model = WeaponModel.Create(shown, transform, out _);
+        void Show(WeaponDefinition weapon)
+        {
+            if (model != null) Destroy(model.gameObject);
+            shown = weapon;
+            model = Instantiate(weapon.model, transform);
         }
     }
 }

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: JetBlocker
   m_EditorClassIdentifier: JetpackShooter::JetpackShooter.WeaponDefinition
   displayName: Jet Blocker
-  model: {fileID: 919132149155446097, guid: e7738879f75a3154ea95a8d60df7dd16, type: 3}
+  model: {fileID: 6649094890786339263, guid: 4396d85186421004ea17ee3642cbf41a, type: 3}
   icon: {fileID: 21300000, guid: be5252b28195aa247a305239a5044f24, type: 3}
   fires: 2
   automatic: 0

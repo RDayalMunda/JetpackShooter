@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: GrenadeLauncher
   m_EditorClassIdentifier: JetpackShooter::JetpackShooter.WeaponDefinition
   displayName: Grenade Launcher
-  model: {fileID: 919132149155446097, guid: 44d99ff7fb9602b409185f361315d143, type: 3}
+  model: {fileID: 5500438341795626118, guid: 3a1d5a957cf5aa9438bb706075b8a927, type: 3}
   icon: {fileID: 21300000, guid: d477012c95061ac489b01e937763060a, type: 3}
   fires: 1
   automatic: 1

@@ -29,7 +29,7 @@ namespace JetpackShooter
         Rigidbody body;
         PickupField field;
         Gun gun;
-        GameObject gunModel;
+        GunModel gunModel;
         float secondsLeft, still;
 
         /// <summary>The same on every device.</summary>
@@ -60,9 +60,14 @@ namespace JetpackShooter
             secondsLeft = seconds;
             Circle = circle;
 
-            if (gunModel != null) Destroy(gunModel);
+            if (gunModel != null) Destroy(gunModel.gameObject);
             Vector3 size = grenadeSize;
-            if (IsGun) gunModel = WeaponModel.Create(gun.Definition, display, out size);
+            if (IsGun)
+            {
+                gunModel = Instantiate(gun.Definition.model, display);
+                gunModel.transform.localPosition = -gunModel.Bounds.center;
+                size = gunModel.Bounds.size;
+            }
 
             Vector3 center = circle != null ? Vector3.up * floatHeight : Vector3.zero;
             display.SetLocalPositionAndRotation(center, Quaternion.identity);

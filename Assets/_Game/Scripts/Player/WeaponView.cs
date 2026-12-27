@@ -19,7 +19,7 @@ namespace JetpackShooter
 
         Vector3 restPosition, aimedPosition;
         WeaponDefinition shown;
-        GameObject model;
+        GunModel model;
         float recoil, lowered, strike;
 
         void Awake() => restPosition = transform.localPosition;
@@ -49,21 +49,22 @@ namespace JetpackShooter
             lowered = Mathf.MoveTowards(lowered, combat.IsReloading ? 1f : 0f, 5f * Time.deltaTime);
             strike = Mathf.MoveTowards(strike, 0f, 3.5f * Time.deltaTime);
             float thrust = Mathf.Sin(strike * Mathf.PI);
-            if (model != null) model.SetActive(!combat.IsScoped);
+            model.gameObject.SetActive(!combat.IsScoped);
             Vector3 held = Vector3.Lerp(restPosition, aimedPosition, Mathf.SmoothStep(0f, 1f, combat.AimAmount));
             transform.localPosition = held + Vector3.forward * (thrust * strikeDistance) + Vector3.back * (recoil * recoilDistance) + Vector3.down * (lowered * loweredDistance);
             transform.localRotation = Quaternion.Euler(lowered * 35f - recoil * recoilAngle, -thrust * 25f, 0f);
+            combat.HoldMuzzleAt(model.Muzzle);
         }
 
         void Show(WeaponDefinition weapon)
         {
-            if (model != null) Destroy(model);
+            if (model != null) Destroy(model.gameObject);
             shown = weapon;
             lowered = 1f;
-            if (weapon == null || weapon.model == null) return;
 
-            model = WeaponModel.Create(weapon, transform, out Vector3 size);
-            model.transform.localPosition += Vector3.forward * Mathf.Max(0f, size.z * 0.5f - maxLengthBehind);
+            model = Instantiate(weapon.model, transform);
+            Vector3 size = model.Bounds.size;
+            model.transform.localPosition = Vector3.forward * Mathf.Max(0f, size.z * 0.5f - maxLengthBehind) - model.Bounds.center;
             aimedPosition = new Vector3(0f, -size.y * 0.5f * transform.localScale.y - sightGap, restPosition.z);
             foreach (Renderer part in model.GetComponentsInChildren<Renderer>())
                 part.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;

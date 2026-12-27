@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Pistol
   m_EditorClassIdentifier: JetpackShooter::JetpackShooter.WeaponDefinition
   displayName: Pistol
-  model: {fileID: 919132149155446097, guid: 1f84f10f5ee347542a0004609dea1f1d, type: 3}
+  model: {fileID: 4349520600977578713, guid: eb7a1ba0f9044c547a4ad708a2089faf, type: 3}
   icon: {fileID: 21300000, guid: c16827e69b0f1934f9b16749190f15ab, type: 3}
   fires: 0
   automatic: 1

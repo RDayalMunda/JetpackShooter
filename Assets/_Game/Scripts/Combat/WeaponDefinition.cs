@@ -8,7 +8,7 @@ namespace JetpackShooter
     public class WeaponDefinition : ScriptableObject
     {
         public string displayName = "Weapon";
-        public GameObject model;
+        public GunModel model;
         [Tooltip("The model seen from the side, for the list of guns on the screen.")]
         public Sprite icon;
         public Ammunition fires;

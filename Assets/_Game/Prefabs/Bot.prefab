@@ -2309,8 +2309,6 @@ MonoBehaviour:
   bulletPrefab: {fileID: 994838393351377702, guid: 1c9a1ef79805acd4f8269528182a569c, type: 3}
   bubblePrefab: {fileID: 8307905405339107705, guid: c8504d4f8e44a924696c8706ba0c132d, type: 3}
   muzzleFlashPrefab: {fileID: 547099183750249557, guid: aedd7700f6b84d241a08b7fe7d063bab, type: 3}
-  muzzleOffset: {x: 0.2, y: -0.14, z: 0.72}
-  aimedMuzzleOffset: {x: 0, y: -0.06, z: 0.9}
   switchSeconds: 0.3
   meleeDamage: 0.25
   meleeDistance: 2
