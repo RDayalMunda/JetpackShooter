@@ -9,15 +9,13 @@ namespace JetpackShooter
     /// </summary>
     public class Ragdoll : MonoBehaviour
     {
-        static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         const float LowestHeight = -30f;
 
         [Tooltip("The same character as the living body.")]
         [SerializeField] Transform model;
         [Tooltip("The bones that fall. The torso comes first.")]
         [SerializeField] Rigidbody[] parts;
-        [SerializeField] Renderer skin;
-        [SerializeField] Material solid, fading;
+        [SerializeField] CharacterSkin skin;
         [SerializeField] float lieSeconds = 10f;
         [SerializeField] float fadeSeconds = 1f;
         [Tooltip("A body lying still for this long stops using physics.")]
@@ -27,10 +25,9 @@ namespace JetpackShooter
         Transform[] bones;
         Pose[] restPoses;
         CharacterJoint[] joints;
-        MaterialPropertyBlock block;
         PrefabPool pool;
         float age, still;
-        bool isFading, resting;
+        bool resting;
 
         public Vector3 Center => parts[0].position;
         /// <summary>1 is solid, 0 is gone.</summary>
@@ -38,7 +35,7 @@ namespace JetpackShooter
 
         void Awake()
         {
-            block = new MaterialPropertyBlock();
+            skin.Dress();
             bones = model.GetComponentsInChildren<Transform>();
             joints = GetComponentsInChildren<CharacterJoint>();
             restPoses = Array.ConvertAll(bones, bone => new Pose(bone.localPosition, bone.localRotation));
@@ -49,7 +46,7 @@ namespace JetpackShooter
         {
             pool = prefabPool;
             age = still = 0f;
-            SetFading(false);
+            skin.SetOpacity(1f);
             SetResting(false);
             CopyPose(skeleton, model);
             // The back is one stiff part, bent as it was, so the head and arms hang from where that puts them.
@@ -85,12 +82,7 @@ namespace JetpackShooter
                 return;
             }
             if (!resting) RestWhenStill();
-            if (age < lieSeconds) return;
-            if (!isFading) SetFading(true);
-            Color color = fading.GetColor(BaseColor);
-            color.a *= Opacity;
-            block.SetColor(BaseColor, color);
-            skin.SetPropertyBlock(block);
+            skin.SetOpacity(Opacity);
         }
 
         void RestWhenStill()
@@ -105,13 +97,6 @@ namespace JetpackShooter
         {
             resting = value;
             foreach (Rigidbody part in parts) part.isKinematic = value;
-        }
-
-        void SetFading(bool value)
-        {
-            isFading = value;
-            skin.sharedMaterial = value ? fading : solid;
-            if (!value) skin.SetPropertyBlock(null);
         }
 
         void Release()

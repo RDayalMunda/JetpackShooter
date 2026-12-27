@@ -2,7 +2,7 @@
 
 The base body for JetpackShooter characters. Build your own character on top of it in Blender and export it as a GLB file.
 
-> The game cannot load character mods yet. The template comes first, so models made with it will be ready.
+Character mods work in the Windows version of the game. A finished example is in `Modding/Samples/Red Ninja`.
 
 | File | What it is |
 | --- | --- |
@@ -18,17 +18,37 @@ The base body for JetpackShooter characters. Build your own character on top of 
 3. Drag the timeline to the markers **Stand**, **Run**, **Hold gun** and **Crouch** to see how your character bends. Go back to **Rest** when you are done.
 4. Choose **File > Export > glTF 2.0**. Set the format to **glTF Binary (.glb)**, turn **Animation** off, and name the file `player.glb`.
 
+## Put it in the game
+
+1. Next to `JetpackShooter.exe`, open the folder `Mods`. Create it if it is not there.
+2. Make a folder in it with the name of your character, and put `player.glb` inside:
+
+   ```
+   JetpackShooter.exe
+   Mods
+     Red Ninja
+       player.glb
+   ```
+3. Start the game. The main menu shows your character and its name.
+
+To go back to the default character, take the folder out of `Mods` and start the game again.
+
+- The mod replaces the body of everyone you see: bots, other players and the one in the menu. Only you see it. Your friends see what is in their own `Mods` folder.
+- With several mods in the folder, the game uses the first one by name.
+- If a file cannot be used, the main menu says why, and the game uses the default character.
+
 ## Rules
 
 - **Keep the bone names.** The game finds the bones by name, such as `Hips` or `LeftUpperArm`. They are the names Unity uses for a humanoid.
 - **Keep the rest pose:** arms straight out to the sides, facing the front view in Blender (-Y), feet on the ground at the center.
-- **Keep the height near 1.8 m.**
+- **Keep the height near 1.8 m.** The game scales every character to the same height, and keeps its own arm and leg lengths. Hit areas are always those of the default body, so a mod gives no advantage.
 - **Stay light.** The game runs on phones. The body has 1,644 triangles. Try to stay under 5,000 with everything you add, and use one 1024 x 1024 texture if you can.
 - **Use at most 4 bones per vertex.**
+- **Use simple materials.** The game reads the base color and its texture (PNG or JPEG). It does not read transparency, metal, glow, normal maps or shape keys.
 - Delete the collection **Example hair** if you do not need it.
 
 ## Hair, capes and other loose parts
 
-Bones whose name starts with `phys_` are meant to swing by themselves. Make a chain of them, attach the first one to a normal bone, and give your mesh weights for them. The example ponytail does this with `phys_hair_1`, `phys_hair_2` and `phys_hair_3`, attached to `Head`.
+Bones whose name starts with `phys_` swing by themselves in the game. Make a chain of them, attach the first one to a normal bone, and give your mesh weights for them. The example ponytail does this with `phys_hair_1`, `phys_hair_2` and `phys_hair_3`, attached to `Head`.
 
-The swinging itself is planned and not in the game yet.
+They do not collide with walls or the ground, only with the head and the back.

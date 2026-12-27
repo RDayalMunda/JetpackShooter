@@ -16,9 +16,12 @@ namespace JetpackShooter
         [SerializeField] Button controlsButton, gameOptionsButton, settingsBackButton, controlsBackButton, gameOptionsBackButton;
         [Tooltip("Why the last room ended, or could not be opened.")]
         [SerializeField] Text homeNotice, localGameNotice;
+        [Tooltip("The character mod in use, or why it could not be loaded.")]
+        [SerializeField] Text characterNotice;
 
         void Awake()
         {
+            characterNotice.text = CharacterMod.Notice;
             nameField.characterLimit = PlayerProfile.MaxNameLength;
             nameField.onEndEdit.AddListener(SaveName);
             localGameButton.onClick.AddListener(() => Open(localGamePanel));

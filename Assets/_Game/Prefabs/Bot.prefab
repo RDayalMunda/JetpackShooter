@@ -7156,7 +7156,10 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 7321805294875131668, guid: 45644f2f82ddf484bb09a4e3905c81c4, type: 3}
       insertIndex: -1
       addedObject: {fileID: 7703565110329469942}
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 45644f2f82ddf484bb09a4e3905c81c4, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5016163819818601562}
   m_SourcePrefab: {fileID: 100100000, guid: 45644f2f82ddf484bb09a4e3905c81c4, type: 3}
 --- !u!4 &542947018877665131 stripped
 Transform:
@@ -7176,6 +7179,31 @@ Transform:
 --- !u!4 &2441812628263312871 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 45644f2f82ddf484bb09a4e3905c81c4, type: 3}
+  m_PrefabInstance: {fileID: 2767944487325923852}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &3073951977324070749 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 45644f2f82ddf484bb09a4e3905c81c4, type: 3}
+  m_PrefabInstance: {fileID: 2767944487325923852}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &5016163819818601562
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3073951977324070749}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 14c2b56daf33e6241b8635f2681b69ef, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: JetpackShooter::JetpackShooter.CharacterSkin
+  body: {fileID: 3515070211079874398}
+  solid: {fileID: 2100000, guid: 7502fbf2086c5ba44bb716e7cad4bda0, type: 2}
+  fading: {fileID: 2100000, guid: c820589ce2ec2e645b65804bf2981411, type: 2}
+--- !u!137 &3515070211079874398 stripped
+SkinnedMeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 1630794972795428178, guid: 45644f2f82ddf484bb09a4e3905c81c4, type: 3}
   m_PrefabInstance: {fileID: 2767944487325923852}
   m_PrefabAsset: {fileID: 0}
 --- !u!4 &3871109251143342417 stripped

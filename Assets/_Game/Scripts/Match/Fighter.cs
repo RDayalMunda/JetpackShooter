@@ -111,6 +111,7 @@ namespace JetpackShooter
             remoteBody = GetComponent<RemoteBody>();
             motor = GetComponent<PlayerMotor>();
             hitbox = GetComponent<CharacterController>();
+            foreach (CharacterSkin skin in visuals.GetComponentsInChildren<CharacterSkin>()) skin.Dress();
             parts = Array.FindAll(visuals.GetComponentsInChildren<Renderer>(), part => part is MeshRenderer || part is SkinnedMeshRenderer);
             flash = new MaterialPropertyBlock();
             flash.SetColor(BaseColor, hitColor);
