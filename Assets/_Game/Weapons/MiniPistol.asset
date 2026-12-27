@@ -29,6 +29,6 @@ MonoBehaviour:
   aimFieldOfView: 60
   aimSeconds: 0.12
   hasScope: 0
-  magazineSize: 7
-  reserveSize: 21
+  magazineSize: 20
+  reserveSize: 60
   reloadSeconds: 0.9
