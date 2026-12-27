@@ -72,7 +72,7 @@ namespace JetpackShooter
             // Looking around uses the newest input, so aiming never waits for a tick.
             bool isLocal = localInput != null && ReferenceEquals(CommandSource, localInput);
             float yaw = isLocal ? localInput.Yaw : current.Yaw;
-            float pitch = isLocal ? localInput.Pitch : current.Pitch;
+            float pitch = isLocal ? localInput.AimPitch : current.Pitch;
 
             cameraPivot.SetPositionAndRotation(
                 feet + Vector3.up * (height - motor.EyeOffset),

@@ -18872,8 +18872,7 @@ MonoBehaviour:
   combat: {fileID: 1476077267}
   interaction: {fileID: 1476077268}
   recoilDistance: 0.06
-  recoilAngle: 4
-  recoverSpeed: 12
+  aimedRecoil: 0.5
   loweredDistance: 0.25
   strikeDistance: 0.35
   sightGap: 0.012

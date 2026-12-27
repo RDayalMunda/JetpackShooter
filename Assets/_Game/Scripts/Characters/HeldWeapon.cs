@@ -9,10 +9,17 @@ namespace JetpackShooter
 
         WeaponDefinition shown;
         GunModel model;
+        readonly Kick recoil = new Kick();
+
+        void OnEnable() => combat.Fired += OnFired;
+        void OnDisable() => combat.Fired -= OnFired;
+        void OnFired() => recoil.Add(1f, combat.CurrentWeapon.RecoilSeconds, 1f);
 
         void LateUpdate()
         {
             if (shown != combat.CurrentWeapon) Show(combat.CurrentWeapon);
+            recoil.Update(Time.deltaTime);
+            model.transform.localRotation = Quaternion.Euler(-recoil.Value * shown.gunKick, 0f, 0f);
             combat.HoldMuzzleAt(model.Muzzle);
         }
 
@@ -20,6 +27,7 @@ namespace JetpackShooter
         {
             if (model != null) Destroy(model.gameObject);
             shown = weapon;
+            recoil.Stop();
             model = Instantiate(weapon.model, transform);
         }
     }

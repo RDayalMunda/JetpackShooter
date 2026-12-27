@@ -25,6 +25,8 @@ MonoBehaviour:
   pelletsPerShot: 1
   spread: 0
   bulletSpeed: 9
+  viewKick: 1
+  gunKick: 6
   aimedSpread: 0
   aimFieldOfView: 55
   aimSeconds: 0.2

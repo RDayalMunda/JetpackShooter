@@ -29,6 +29,12 @@ namespace JetpackShooter
         public float spread = 0.6f;
         public float bulletSpeed = 63f;
 
+        [Header("Recoil")]
+        [Tooltip("How far a shot turns the view up, in degrees. It settles until the next shot is possible.")]
+        public float viewKick = 1f;
+        [Tooltip("How far a shot turns up the gun itself, in degrees.")]
+        public float gunKick = 5f;
+
         [Header("Aiming")]
         [Tooltip("Largest angle a bullet can stray while aiming, in degrees.")]
         public float aimedSpread = 0.2f;
@@ -44,6 +50,8 @@ namespace JetpackShooter
         [Min(0)] public int reserveSize = 60;
         public float reloadSeconds = 1.5f;
 
+        /// <summary>As long as the wait for the next shot. Fast guns take a little longer, so that they climb.</summary>
+        public float RecoilSeconds => Mathf.Max(secondsBetweenShots, 0.25f);
         public int FullSupply => magazineSize + reserveSize;
     }
 }

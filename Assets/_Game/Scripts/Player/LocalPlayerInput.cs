@@ -14,12 +14,16 @@ namespace JetpackShooter
         [SerializeField] float stickSensitivity = 180f;
         [Tooltip("Degrees turned by a drag as long as the screen is high.")]
         [SerializeField] float touchSensitivity = 160f;
+        [Tooltip("Part of the recoil left on a touchscreen, where it is harder to correct.")]
+        [SerializeField] float touchRecoil = 0.6f;
 
         // Two presses of jump this close together are a dash. Slower ones are a jump, then the jetpack.
         const float DoublePressSeconds = 0.25f;
         // A stick has to travel further than a key.
         const float DoubleFlickSeconds = 0.4f;
 
+        PlayerCombat combat;
+        readonly Kick recoil = new Kick();
         InputActionMap map;
         InputAction move, look, jump, dash, crouch, fire, aim, reload, grenade, switchGrenade, interact, slot1, slot2;
         bool jumpTapped, dashTapped, dashUpTapped, fireTapped, reloadTapped, grenadeTapped, switchGrenadeTapped, interactTapped;
@@ -37,6 +41,8 @@ namespace JetpackShooter
 
         public float Yaw { get; set; }
         public float Pitch { get; set; }
+        /// <summary>Where the player really looks: the recoil turns the view up for a moment, and the shots with it.</summary>
+        public float AimPitch => Mathf.Clamp(Pitch - recoil.Value, -89f, 89f);
         /// <summary>Slows looking around while the view is zoomed in.</summary>
         public float LookScale { get; set; } = 1f;
 
@@ -70,6 +76,7 @@ namespace JetpackShooter
 
         void Awake()
         {
+            combat = GetComponent<PlayerCombat>();
             map = actions.FindActionMap("Player", true);
             move = map.FindAction("Move", true);
             look = map.FindAction("Look", true);
@@ -97,6 +104,7 @@ namespace JetpackShooter
 
         void OnEnable()
         {
+            combat.Fired += OnFired;
             map.Enable();
             gyroscope.SwitchOn();
             UpdateCursorLock();
@@ -104,13 +112,23 @@ namespace JetpackShooter
 
         void OnDisable()
         {
+            combat.Fired -= OnFired;
             map.Disable();
             gyroscope.SwitchOff();
             SetCursorLocked(false);
         }
 
+        void OnFired()
+        {
+            WeaponDefinition weapon = combat.CurrentWeapon;
+            // Less while zoomed in, so that the target stays in the scope.
+            float strength = (1f + LookScale) * 0.5f * (usingTouch ? touchRecoil : 1f);
+            recoil.Add(weapon.viewKick * strength, weapon.RecoilSeconds);
+        }
+
         void Update()
         {
+            recoil.Update(Time.deltaTime);
             if (usingTouch != touch.IsActive)
             {
                 usingTouch = touch.IsActive;
@@ -209,13 +227,13 @@ namespace JetpackShooter
 
         public PlayerCommand NextCommand()
         {
-            if (blocked) return new PlayerCommand { Yaw = Yaw, Pitch = Pitch };
+            if (blocked) return new PlayerCommand { Yaw = Yaw, Pitch = AimPitch };
 
             var command = new PlayerCommand
             {
                 Move = dashDirection ?? MoveInput,
                 Yaw = Yaw,
-                Pitch = Pitch,
+                Pitch = AimPitch,
                 Jump = jump.IsPressed() || jumpTapped || (usingTouch && touch.JumpHeld),
                 Dash = dashTapped,
                 DashUp = dashUpTapped,
@@ -242,6 +260,7 @@ namespace JetpackShooter
         {
             Yaw = yaw;
             Pitch = 0f;
+            recoil.Stop();
             ForgetPresses();
             doubleTap.Forget();
             touch.StopAiming();
