@@ -237,6 +237,31 @@ namespace JetpackShooter
             Link.TellJetBlocked(attacker, victim, jetBlockSeconds);
         }
 
+        /// <summary>
+        /// Host only: starts or ends a jet block without a shot. The fighter counts as their own
+        /// attacker, so nobody sees a hit.
+        /// </summary>
+        public void SetJetBlock(Fighter fighter, bool blocked)
+        {
+            float seconds = blocked ? jetBlockSeconds : 0f;
+            ApplyJetBlock(fighter, fighter, seconds);
+            Link.TellJetBlocked(fighter, fighter, seconds);
+        }
+
+        /// <summary>Host only.</summary>
+        public void SetPerks(Fighter fighter, Perks perks)
+        {
+            fighter.Perks = perks;
+            Link.TellPerks(fighter);
+        }
+
+        /// <summary>Host only.</summary>
+        public void HealFully(Fighter fighter)
+        {
+            fighter.Health.ResetToFull();
+            Link.TellHealed(fighter);
+        }
+
         public void ApplyJetBlock(Fighter attacker, Fighter victim, float seconds)
         {
             victim.BlockJet(seconds);

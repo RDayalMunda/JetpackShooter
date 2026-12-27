@@ -63,6 +63,8 @@ namespace JetpackShooter
         public float CrouchDrop => standHeight - state.Height;
         public Vector3 EyePosition => state.Position + Vector3.up * (state.Height - eyeOffset);
         public Quaternion AimRotation => Quaternion.Euler(state.Pitch, state.Yaw, 0f);
+        /// <summary>The tank stays full, except after a jet blocker. For testing.</summary>
+        public bool UnlimitedFuel { get; set; }
         public float FuelFraction => maxFuel > 0f ? state.Fuel / maxFuel : 0f;
 
         void Awake()
@@ -94,10 +96,10 @@ namespace JetpackShooter
             controller.enabled = true;
         }
 
-        /// <summary>Empties the tank and keeps it empty. Another hit starts the time again.</summary>
+        /// <summary>Empties the tank and keeps it empty. Another hit starts the time again. Zero seconds end it with a full tank.</summary>
         public void BlockJet(float seconds)
         {
-            state.Fuel = 0f;
+            state.Fuel = seconds > 0f ? 0f : maxFuel;
             state.JetBlockLeft = seconds;
             state.RefuelDelay = 0f; // it fills again as soon as the time is over
         }
@@ -110,6 +112,7 @@ namespace JetpackShooter
 
             UpdateCrouch(command.Crouch, dt);
             state.JetBlockLeft = Mathf.Max(0f, state.JetBlockLeft - dt);
+            if (UnlimitedFuel && state.JetBlockLeft <= 0f) state.Fuel = maxFuel;
             state.DashCooldown = Mathf.Max(0f, state.DashCooldown - dt);
             if (command.DashUp) TryDash(Vector3.up);
             else if (command.Dash) TryDash(DashDirection(command.Move));

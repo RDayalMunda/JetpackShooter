@@ -30,6 +30,7 @@ namespace JetpackShooter
         bool following;
         float untilSend;
 
+        public WeaponCatalog Catalog => catalog;
         bool HasAudience => IsSpawned && IsServer && match != null && audience != null;
         bool CanAsk => IsSpawned && !IsServer && following;
 
@@ -488,6 +489,28 @@ namespace JetpackShooter
             if (TryFind(attackerId, out Fighter attacker) && TryFind(victimId, out Fighter victim)) match.ApplyJetBlock(attacker, victim, seconds);
         }
 
+        public void TellPerks(Fighter fighter)
+        {
+            if (HasAudience) PerksRpc(fighter.Id, fighter.Perks, audience);
+        }
+
+        [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
+        void PerksRpc(byte id, Perks perks, RpcParams target)
+        {
+            if (TryFind(id, out Fighter fighter)) fighter.Perks = perks;
+        }
+
+        public void TellHealed(Fighter fighter)
+        {
+            if (HasAudience) HealedRpc(fighter.Id, audience);
+        }
+
+        [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
+        void HealedRpc(byte id, RpcParams target)
+        {
+            if (TryFind(id, out Fighter fighter) && fighter.IsInPlay) fighter.Health.ResetToFull();
+        }
+
         // ---- Things to take ----
 
         public void AskToTake(Pickup item, PlayerCombat combat)
@@ -512,7 +535,7 @@ namespace JetpackShooter
             {
                 if (guest.Value != fighter) continue;
                 var packed = new PackedGift { Kind = gift.Kind, Slot = (byte)gift.Slot, Amount = gift.Amount, Grenades = gift.Grenades };
-                if (gift.Kind == GiftKind.Gun) packed.Gun = catalog.Pack(gift.Gun);
+                if (gift.HasGun) packed.Gun = catalog.Pack(gift.Gun);
                 GiftRpc(packed, RpcTarget.Single(guest.Key, RpcTargetUse.Temp));
             }
         }
@@ -521,11 +544,9 @@ namespace JetpackShooter
         void GiftRpc(PackedGift gift, RpcParams target)
         {
             if (!following) return;
-            match.LocalPlayer.Combat.Receive(new Gift
-            {
-                Kind = gift.Kind, Slot = gift.Slot, Amount = gift.Amount, Grenades = gift.Grenades,
-                Gun = gift.Kind == GiftKind.Gun ? catalog.Unpack(gift.Gun) : default
-            });
+            var received = new Gift { Kind = gift.Kind, Slot = gift.Slot, Amount = gift.Amount, Grenades = gift.Grenades };
+            if (received.HasGun) received.Gun = catalog.Unpack(gift.Gun);
+            match.LocalPlayer.Combat.Receive(received);
         }
 
         ItemInfo Describe(Pickup item)

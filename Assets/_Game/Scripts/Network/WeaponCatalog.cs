@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace JetpackShooter
@@ -10,6 +11,8 @@ namespace JetpackShooter
         public const byte None = 255;
 
         [SerializeField] WeaponDefinition[] weapons;
+
+        public IReadOnlyList<WeaponDefinition> Weapons => weapons;
 
         public byte NumberOf(WeaponDefinition weapon)
         {

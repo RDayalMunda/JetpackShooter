@@ -10,6 +10,7 @@ namespace JetpackShooter
         {
             Fighter killer = victim.LastKiller;
             if (killer == null) return $"{victim.DisplayName} fell out of the arena";
+            if (victim.LastDamage.Kind == AttackKind.Cheat) return $"{victim.DisplayName} was killed by a cheat";
             if (killer == victim) return $"{victim.DisplayName} was killed by their own {Weapon(victim.LastDamage)}";
             return victim.LastDamage.Kind == AttackKind.Execute
                 ? $"{killer.DisplayName} executed {victim.DisplayName}"
@@ -21,6 +22,7 @@ namespace JetpackShooter
         {
             Fighter killer = victim.LastKiller;
             if (killer == null) return "You fell";
+            if (victim.LastDamage.Kind == AttackKind.Cheat) return "Killed by a cheat";
             if (killer == victim) return $"Killed by your own {Weapon(victim.LastDamage)}";
             return victim.LastDamage.Kind == AttackKind.Execute
                 ? $"Executed by {killer.DisplayName}"

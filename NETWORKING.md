@@ -21,12 +21,14 @@
 | Flash grenades | The host says where one goes off. Each device works out how much its own player is blinded, and the host does it for bots |
 | Mines | The host says where one sticks and when it goes off. Someone who joins late gets every mine that lies in the arena |
 | Jet blocker | The shooter's device reports whom the bubble met. The host checks it, and the victim's own device empties the jetpack. The shooter can meet their own bubble later. Everyone sees the electricity, because it is part of the movement state |
+| Cheat terminal | Only in the Editor and in builds from the `Android Dev` profile, which defines `CHEATS`. Only the host can use it. God mode is decided by the host. Unlimited ammo and fuel are sent to the player's own device, which counts them |
 | Healing over time | Each device counts it for every fighter. Every hit from the host carries the exact health, so they stay in step |
 | Playing alone | Uses the same path as hosting, so there is only one set of rules |
 
 ## Where the code is
 
 - `Scripts/Network`: connecting, finding rooms and all messages.
+- `Scripts/Cheats`: the cheat terminal, which acts through `Match` like everything else.
 - `Scripts/Match/Match.cs`: the rules. `Decides` is true only on the host.
 
 ## Settings that matter

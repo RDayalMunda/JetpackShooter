@@ -15,11 +15,18 @@ namespace JetpackShooter
         public bool Scoped;
     }
 
-    public enum AttackKind : byte { Bullet, Grenade, Melee, Execute }
+    public enum AttackKind : byte { Bullet, Grenade, Melee, Execute, Cheat }
 
-    public enum GiftKind : byte { Ammo, Grenades, Gun }
+    public enum GiftKind : byte
+    {
+        Ammo, Grenades, Gun,
+        /// <summary>A gun that is also taken in hand, whichever slot it is for.</summary>
+        GunInHand,
+        /// <summary>Grenades that are taken away.</summary>
+        GrenadesLost
+    }
 
-    /// <summary>Something the host gave a fighter to carry.</summary>
+    /// <summary>Something the host gave a fighter to carry, or took away.</summary>
     public struct Gift
     {
         public GiftKind Kind;
@@ -30,5 +37,7 @@ namespace JetpackShooter
         /// <summary>Bullets.</summary>
         public int Amount;
         public GrenadeSet Grenades;
+
+        public bool HasGun => Kind == GiftKind.Gun || Kind == GiftKind.GunInHand;
     }
 }

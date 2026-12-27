@@ -3,6 +3,10 @@ using UnityEngine;
 
 namespace JetpackShooter
 {
+    /// <summary>What the host's cheat terminal can switch on for a fighter. It lasts until the match ends.</summary>
+    [Flags]
+    public enum Perks : byte { None = 0, God = 1, UnlimitedAmmo = 2, UnlimitedFuel = 4 }
+
     /// <summary>
     /// One participant of a match: name, score, dying and coming back. It is controlled by the
     /// player of this device, by a bot, or by someone on another device. The
@@ -33,6 +37,7 @@ namespace JetpackShooter
         Renderer[] parts;
         MaterialPropertyBlock flash;
         float flashLeft, protectionLeft;
+        Perks perks;
 
         public event Action Spawned;
         /// <summary>Raised after dying. The second value is who did it, or null for a fall.</summary>
@@ -55,6 +60,17 @@ namespace JetpackShooter
         public int Kills { get; set; }
         public int Deaths { get; set; }
         public float RespawnLeft { get; set; }
+        public Perks Perks
+        {
+            get => perks;
+            set
+            {
+                perks = value;
+                Health.Immortal = (value & Perks.God) != 0;
+                combat.UnlimitedAmmo = (value & Perks.UnlimitedAmmo) != 0;
+                motor.UnlimitedFuel = (value & Perks.UnlimitedFuel) != 0;
+            }
+        }
         public Fighter LastKiller { get; private set; }
         /// <summary>The hit that ended the last life.</summary>
         public DamageInfo LastDamage { get; private set; }

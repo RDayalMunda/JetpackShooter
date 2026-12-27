@@ -91,6 +91,8 @@ namespace JetpackShooter
         }
         /// <summary>This character's grenades in the air, and mines anywhere.</summary>
         public IReadOnlyList<Grenade> Flying => flying;
+        /// <summary>The spare bullets never run out. For testing.</summary>
+        public bool UnlimitedAmmo { get; set; }
         public bool IsReloading => reloadLeft > 0f;
         /// <summary>True when neither gun has a bullet left, so firing becomes a melee hit.</summary>
         public bool IsOutOfAmmo => guns[0].IsEmpty && guns[1].IsEmpty;
@@ -179,6 +181,25 @@ namespace JetpackShooter
             return old;
         }
 
+        /// <summary>Puts a full gun in hand. If it is carried already, that one is filled up instead.</summary>
+        public void GiveGun(WeaponDefinition weapon)
+        {
+            int slot = SlotOf(weapon);
+            Give(new Gift { Kind = GiftKind.GunInHand, Slot = slot >= 0 ? slot : CurrentSlot, Gun = Gun.Full(weapon) });
+        }
+
+        /// <summary>Puts a starting gun in place of this one. Returns false when nothing can change.</summary>
+        public bool LoseGun(WeaponDefinition weapon)
+        {
+            int slot = SlotOf(weapon);
+            WeaponDefinition instead = Array.Find(startingWeapons, candidate => SlotOf(candidate) < 0);
+            if (slot < 0 || instead == null) return false;
+            Give(new Gift { Kind = GiftKind.Gun, Slot = slot, Gun = Gun.Full(instead) });
+            return true;
+        }
+
+        public void LoseGrenades(GrenadeSet lost) => Give(new Gift { Kind = GiftKind.GrenadesLost, Grenades = lost });
+
         void Give(in Gift gift)
         {
             Receive(gift);
@@ -197,6 +218,15 @@ namespace JetpackShooter
                 case GiftKind.Grenades:
                     Grenades += gift.Grenades;
                     SkipMissingGrenade();
+                    break;
+                case GiftKind.GrenadesLost:
+                    Grenades -= gift.Grenades;
+                    SkipMissingGrenade();
+                    break;
+                case GiftKind.GunInHand:
+                    guns[gift.Slot] = gift.Gun;
+                    CurrentSlot = gift.Slot;
+                    BeginSwitch();
                     break;
                 case GiftKind.Gun:
                     guns[gift.Slot] = gift.Gun;
@@ -227,6 +257,8 @@ namespace JetpackShooter
             cooldown -= dt;
             switchLeft -= dt;
             throwCooldown -= dt;
+            if (UnlimitedAmmo)
+                for (int i = 0; i < SlotCount; i++) guns[i].Spare = guns[i].Definition.reserveSize;
 
             if (command.SelectSlot > 0) SelectSlot(command.SelectSlot - 1);
             else if (command.SwapWeapon) SelectSlot((CurrentSlot + 1) % SlotCount);

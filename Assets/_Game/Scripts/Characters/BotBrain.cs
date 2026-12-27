@@ -68,6 +68,12 @@ namespace JetpackShooter
         public void Join(Match newMatch, BotDifficulty difficulty)
         {
             match = newMatch;
+            SetDifficulty(difficulty);
+        }
+
+        /// <summary>Can change in the middle of a match.</summary>
+        public void SetDifficulty(BotDifficulty difficulty)
+        {
             isDummy = difficulty == BotDifficulty.Dummy;
             skill = difficulty == BotDifficulty.Easy ? easy : difficulty == BotDifficulty.Hard ? hard : normal;
         }

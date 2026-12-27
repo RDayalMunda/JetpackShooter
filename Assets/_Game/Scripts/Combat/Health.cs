@@ -36,6 +36,8 @@ namespace JetpackShooter
         public bool IsAlive => Current > 0f;
         /// <summary>Ignores damage while this is on.</summary>
         public bool Invulnerable { get; set; }
+        /// <summary>Never loses health, but can still fall out of the arena. For testing.</summary>
+        public bool Immortal { get; set; }
 
         void Awake() => Current = max;
 
@@ -58,16 +60,20 @@ namespace JetpackShooter
         }
 
         /// <summary>Dies whatever the circumstances, for example by falling out of the arena.</summary>
-        public void Kill()
+        public void Kill() => Kill(default);
+
+        public void Kill(DamageInfo damage)
         {
-            Invulnerable = false;
-            TakeDamage(new DamageInfo { Amount = Current, Point = transform.position });
+            if (!IsAlive) return;
+            damage.Amount = Current;
+            damage.Point = transform.position;
+            Apply(damage, 0f);
         }
 
         /// <summary>Returns true if the damage was applied. Only the host calls this.</summary>
         public bool TakeDamage(in DamageInfo damage)
         {
-            if (!IsAlive || Invulnerable || damage.Amount <= 0f) return false;
+            if (!IsAlive || Invulnerable || Immortal || damage.Amount <= 0f) return false;
             Apply(damage, Mathf.Max(0f, Current - damage.Amount));
             return true;
         }
