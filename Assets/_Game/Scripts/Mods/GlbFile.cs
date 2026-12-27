@@ -40,6 +40,10 @@ namespace JetpackShooter
             /// <summary>A PNG or JPEG file, or null.</summary>
             public byte[] texture;
             public bool doubleSided;
+            /// <summary>The see-through parts of its texture are cut out.</summary>
+            public bool cutout;
+            /// <summary>Anything more see-through than this is cut out.</summary>
+            public float cutoff;
         }
 
         // The names follow the glTF 2.0 format. An index of -1 means that the file does not have it.
@@ -65,7 +69,7 @@ namespace JetpackShooter
         [Serializable] class MeshData { public Primitive[] primitives; }
         [Serializable] class Primitive { public Attributes attributes; public int indices = -1, material = -1, mode = 4; }
         [Serializable] class Attributes { public int POSITION = -1, NORMAL = -1, TEXCOORD_0 = -1, JOINTS_0 = -1, WEIGHTS_0 = -1; }
-        [Serializable] class MaterialData { public Surface pbrMetallicRoughness; public bool doubleSided; }
+        [Serializable] class MaterialData { public Surface pbrMetallicRoughness; public bool doubleSided; public string alphaMode; public float alphaCutoff = 0.5f; }
         [Serializable] class Surface { public float[] baseColorFactor; public TextureLink baseColorTexture; }
         [Serializable] class TextureLink { public int index = -1; }
         [Serializable] class TextureData { public int source = -1; }
@@ -242,6 +246,8 @@ namespace JetpackShooter
         void ReadMaterial(MaterialData material, Part part)
         {
             part.doubleSided = material.doubleSided;
+            part.cutout = material.alphaMode == "MASK" || material.alphaMode == "BLEND";
+            part.cutoff = Mathf.Clamp(material.alphaCutoff, 0.05f, 0.95f);
             float[] color = material.pbrMetallicRoughness?.baseColorFactor;
             if (color != null && color.Length >= 3) part.color = new Color(color[0], color[1], color[2]).gamma;
             int texture = material.pbrMetallicRoughness?.baseColorTexture?.index ?? -1;

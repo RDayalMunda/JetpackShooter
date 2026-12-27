@@ -5513,6 +5513,7 @@ MonoBehaviour:
   body: {fileID: 538494607}
   solid: {fileID: 2100000, guid: 7502fbf2086c5ba44bb716e7cad4bda0, type: 2}
   fading: {fileID: 2100000, guid: c820589ce2ec2e645b65804bf2981411, type: 2}
+  cutout: {fileID: 2100000, guid: 1b31bc29dacbcea4283c01687d18f93d, type: 2}
 --- !u!1 &538700066
 GameObject:
   m_ObjectHideFlags: 0

@@ -104,7 +104,7 @@ namespace JetpackShooter
         }
 
         /// <summary>Hangs the model on a skeleton of the game, in any pose, in place of the default skin.</summary>
-        public SkinnedMeshRenderer[] Dress(Transform model, SkinnedMeshRenderer original, Material solidLook, Material fadingLook)
+        public SkinnedMeshRenderer[] Dress(Transform model, SkinnedMeshRenderer original, Material solidLook, Material cutoutLook, Material fadingLook)
         {
             // How the skeleton stood when the default character was made, measured from the model.
             Matrix4x4 toSkin = original.transform.worldToLocalMatrix * model.localToWorldMatrix;
@@ -138,8 +138,8 @@ namespace JetpackShooter
             if (meshes == null) meshes = file.parts.Select(part => MakeMesh(part, scale, toBone)).ToArray();
             if (solid == null)
             {
-                solid = MakeMaterials(solidLook);
-                fading = MakeMaterials(fadingLook);
+                solid = MakeMaterials(solidLook, cutoutLook);
+                fading = MakeMaterials(fadingLook, fadingLook);
             }
 
             var skins = new SkinnedMeshRenderer[meshes.Length];
@@ -185,14 +185,16 @@ namespace JetpackShooter
             return mesh;
         }
 
-        Material[] MakeMaterials(Material look)
+        Material[] MakeMaterials(Material look, Material cutoutLook)
         {
             var made = new Material[file.parts.Count];
             for (int i = 0; i < made.Length; i++)
             {
-                made[i] = new Material(look) { mainTexture = textures[i] };
-                made[i].SetColor("_BaseColor", file.parts[i].color);
-                if (file.parts[i].doubleSided) made[i].SetFloat("_Cull", (float)CullMode.Off);
+                GlbFile.Part part = file.parts[i];
+                made[i] = new Material(part.cutout ? cutoutLook : look) { mainTexture = textures[i] };
+                made[i].SetColor("_BaseColor", part.color);
+                if (part.cutout) made[i].SetFloat("_Cutoff", part.cutoff);
+                if (part.doubleSided) made[i].SetFloat("_Cull", (float)CullMode.Off);
             }
             return made;
         }

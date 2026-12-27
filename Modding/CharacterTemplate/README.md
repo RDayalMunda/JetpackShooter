@@ -44,7 +44,7 @@ To go back to the default character, take the folder out of `Mods` and start the
 - **Keep the height near 1.8 m.** The game scales every character to the same height, and keeps its own arm and leg lengths. Hit areas are always those of the default body, so a mod gives no advantage.
 - **Stay light.** The game runs on phones. The body has 1,644 triangles. Try to stay under 5,000 with everything you add, and use one 1024 x 1024 texture if you can.
 - **Use at most 4 bones per vertex.**
-- **Use simple materials.** The game reads the base color and its texture (PNG or JPEG). It does not read transparency, metal, glow, normal maps or shape keys.
+- **Use simple materials.** The game reads the base color and its texture (PNG or JPEG). See-through places in a PNG texture are cut out, which works well for hair. For that, connect the Alpha of the texture to the Alpha of the material. The game does not read half-transparent glass, metal, glow, normal maps or shape keys.
 - Delete the collection **Example hair** if you do not need it.
 
 ## Hair, capes and other loose parts

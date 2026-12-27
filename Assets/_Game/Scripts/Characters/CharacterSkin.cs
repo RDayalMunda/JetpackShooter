@@ -9,6 +9,8 @@ namespace JetpackShooter
 
         [SerializeField] SkinnedMeshRenderer body;
         [SerializeField] Material solid, fading;
+        [Tooltip("For the parts of a mod that have see-through places in their texture, such as hair.")]
+        [SerializeField] Material cutout;
 
         SkinnedMeshRenderer[] parts;
         MaterialPropertyBlock block;
@@ -20,7 +22,7 @@ namespace JetpackShooter
         public Renderer[] Dress()
         {
             if (parts == null)
-                parts = CharacterMod.Current?.Dress(transform, body, solid, fading) ?? new[] { body };
+                parts = CharacterMod.Current?.Dress(transform, body, solid, cutout, fading) ?? new[] { body };
             return parts;
         }
 
