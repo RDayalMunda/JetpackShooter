@@ -25,13 +25,8 @@ namespace JetpackShooter
         [SerializeField] float minPush = 2.5f;
 
         [Header("Going through walls")]
-        [Tooltip("In meters, straight through. Everything thinner has a striped material in the arena. The floor and the outer walls are 1 meter thick.")]
-        [SerializeField] float maxWallThickness = 0.95f;
-        [Tooltip("The longest way through a wall that is hit at an angle.")]
-        [SerializeField] float maxWayThrough = 3f;
         [Tooltip("Part of the damage left after each wall.")]
         [SerializeField, Range(0f, 1f)] float damageKept = 0.8f;
-        [SerializeField] int maxWalls = 3;
         [Tooltip("After a wall, the trail stays at least this long and is at least this wide, like a sniper's, so that the way through can be seen.")]
         [SerializeField] float piercedTrailSeconds = 0.5f;
         [SerializeField] float piercedTrailWidth = 2.4f;
@@ -53,7 +48,7 @@ namespace JetpackShooter
             pool = prefabPool;
             damage = weapon.damage;
             velocity = transform.forward * weapon.bulletSpeed;
-            wallsLeft = maxWalls;
+            wallsLeft = ThinWalls.MaxPerBullet;
             age = 0f;
             spent = false;
             float fast = weapon.bulletSpeed / normalSpeed;
@@ -111,18 +106,11 @@ namespace JetpackShooter
             pool.Get(impactPrefab, hit.Point + hit.Normal * 0.02f, Quaternion.LookRotation(hit.Normal));
         }
 
-        /// <summary>Finds where the bullet comes out of a wall, if the wall is thin enough.</summary>
+        /// <summary>Takes the bullet to the other side of a wall, if the wall is thin enough.</summary>
         bool TryPierce(in BulletHit hit, Vector3 direction, out Vector3 exit)
         {
             exit = default;
-            if (wallsLeft <= 0 || hit.Wall == null) return false;
-
-            // The angle does not matter, so a player can trust the stripes on thin walls.
-            if (!FindFarSide(hit, -hit.Normal, maxWallThickness, out _)) return false;
-            if (!FindFarSide(hit, direction, maxWayThrough, out RaycastHit far)) return false;
-            exit = far.point + direction * 0.01f;
-            // Another wall may stand directly behind it.
-            if (Physics.CheckSphere(exit, 0.004f, Layers.Walls, QueryTriggerInteraction.Ignore)) return false;
+            if (wallsLeft <= 0 || hit.Wall == null || !ThinWalls.TryPass(hit, direction, out exit)) return false;
 
             wallsLeft--;
             damage *= damageKept;
@@ -131,13 +119,6 @@ namespace JetpackShooter
             pool.Get(impactPrefab, exit, Quaternion.LookRotation(direction));
             return true;
         }
-
-        /// <summary>
-        /// Looks back from behind the wall. A thicker wall would contain the starting point, and
-        /// then there is nothing to find.
-        /// </summary>
-        static bool FindFarSide(in BulletHit hit, Vector3 direction, float distance, out RaycastHit far) =>
-            hit.Wall.Raycast(new Ray(hit.Point + direction * distance, -direction), out far, distance);
 
         /// <summary>The trail has to fade before the bullet can be used again.</summary>
         void Finish()

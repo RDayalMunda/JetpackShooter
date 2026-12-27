@@ -332,7 +332,7 @@ namespace JetpackShooter
             // A scoped shot leaves from the eye, so it lands exactly on the crosshair.
             bool scoped = IsScoped;
             Vector3 muzzle = SpawnPoint(scoped ? Vector3.forward * aimedMuzzleOffset.z : Vector3.Lerp(muzzleOffset, aimedMuzzleOffset, AimAmount));
-            Vector3 direction = (AimPoint() - muzzle).normalized;
+            Vector3 direction = (AimPoint(weapon.fires == Ammunition.Bullets) - muzzle).normalized;
             if (weapon.fires == Ammunition.Grenades)
             {
                 Toss(GrenadeKind.Launched, muzzle, direction * weapon.bulletSpeed);
@@ -472,14 +472,26 @@ namespace JetpackShooter
             if (kind == GrenadeKind.Flash) Match.Flash(center);
         }
 
-        /// <summary>What the crosshair is on, so bullets from the gun land where the player looks.</summary>
-        Vector3 AimPoint()
+        /// <summary>
+        /// What the crosshair is on, so bullets from the gun land where the player looks. The gun is
+        /// beside the eye, so a bullet that goes through walls has to be aimed at what is behind them.
+        /// </summary>
+        Vector3 AimPoint(bool throughWalls)
         {
             Vector3 eye = motor.EyePosition;
             Vector3 forward = motor.AimRotation * Vector3.forward;
-            bool hit = Sight.Bullet(Match.Fighters, eye, forward, AimDistance, fighter, out BulletHit info);
-            // Very close targets would turn the bullet sideways, so aim a little beyond them.
-            return eye + forward * (hit ? Mathf.Max(info.Distance, 2f) : AimDistance);
+            float reached = 0f;
+            for (int walls = throughWalls ? ThinWalls.MaxPerBullet : 0; reached < AimDistance; walls--)
+            {
+                if (!Sight.Bullet(Match.Fighters, eye + forward * reached, forward, AimDistance - reached, fighter, out BulletHit hit)) break;
+                if (walls <= 0 || hit.Wall == null || !ThinWalls.TryPass(hit, forward, out Vector3 exit))
+                {
+                    // Very close targets would turn the bullet sideways, so aim a little beyond them.
+                    return eye + forward * Mathf.Max(reached + hit.Distance, 2f);
+                }
+                reached = Vector3.Distance(eye, exit);
+            }
+            return eye + forward * AimDistance;
         }
 
         /// <summary>A point near the eyes, pulled back if a wall is in the way.</summary>
