@@ -99,6 +99,10 @@ namespace JetpackShooter
                 var info = new DamageInfo { Amount = amount, Point = hit.Point, Push = push, Attacker = owner.gameObject };
                 owner.Match.Strike(shooter, hit.Victim.Health, info, AttackKind.Bullet, weapon);
             }
+            else if (hit.Wall.TryGetComponent(out Mine mine))
+            {
+                owner.Match.SetOff(shooter, mine);
+            }
             pool.Get(impactPrefab, hit.Point + hit.Normal * 0.02f, Quaternion.LookRotation(hit.Normal));
         }
 

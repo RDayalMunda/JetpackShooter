@@ -15,7 +15,7 @@ namespace JetpackShooter
         [SerializeField] SpawnerCircle[] circles;
         [Tooltip("What the spawner circles offer, each on one circle at a time. An empty entry means grenades.")]
         [SerializeField] WeaponDefinition[] circleItems;
-        [SerializeField] GrenadeSet circleGrenades = new GrenadeSet(1, 1);
+        [SerializeField] GrenadeSet circleGrenades = new GrenadeSet(1, 1, 1);
         [SerializeField] float droppedSeconds = 30f;
         [Tooltip("Everyone has these pistols, so one that was replaced does not lie around for long.")]
         [SerializeField] float startingWeaponSeconds = 5f;

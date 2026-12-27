@@ -14,10 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: JetpackShooter::JetpackShooter.WeaponDefinition
   displayName: Light Sniper
   model: {fileID: 919132149155446097, guid: ddf97f256484e07458bf9a00a328112a, type: 3}
+  icon: {fileID: 21300000, guid: c57451138e90bef46b09773fe894cc96, type: 3}
+  fires: 0
   automatic: 0
   worth: 4
   damage: 70
   secondsBetweenShots: 0.8
+  chargeSeconds: 0
   pelletsPerShot: 1
   spread: 6
   bulletSpeed: 154

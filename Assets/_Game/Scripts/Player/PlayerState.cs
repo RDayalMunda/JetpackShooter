@@ -16,6 +16,8 @@ namespace JetpackShooter
         public float Fuel;
         public float RefuelDelay;
         public float JetpackDelay;
+        /// <summary>Seconds left of a jet blocker's effect, which keeps the tank empty.</summary>
+        public float JetBlockLeft;
         /// <summary>The speed of the current or last dash. It counts while DashLeft is above zero.</summary>
         public Vector3 DashVelocity;
         public float DashLeft;

@@ -14,7 +14,7 @@ namespace JetpackShooter
 
         [Tooltip("Turns slowly while floating. The gun's model is put in here.")]
         [SerializeField] Transform display;
-        [SerializeField] GameObject fragModel, flashModel;
+        [SerializeField] GameObject fragModel, flashModel, mineModel;
         [Tooltip("The shape that hits the floor.")]
         [SerializeField] BoxCollider shape;
         [SerializeField] Vector3 grenadeSize = new Vector3(0.55f, 0.24f, 0.24f);
@@ -98,6 +98,7 @@ namespace JetpackShooter
             Grenades = grenades;
             fragModel.SetActive(grenades.Frags > 0);
             flashModel.SetActive(grenades.Flashes > 0);
+            mineModel.SetActive(grenades.Mines > 0);
         }
 
         void SetFalling(bool falling)

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace JetpackShooter
 {
-    /// <summary>Everything needed to let the same bullets fly on every device.</summary>
+    /// <summary>Everything needed to let the same bullets, or bubble, fly on every device.</summary>
     public struct Shot
     {
         public WeaponDefinition Weapon;

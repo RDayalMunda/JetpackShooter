@@ -6,89 +6,124 @@ namespace JetpackShooter
     /// Bounces off surfaces, then goes off when its fuse runs out. The host's copy decides where
     /// that is and who gets hurt. The other copies wait for its answer.
     /// </summary>
-    [RequireComponent(typeof(Rigidbody))]
+    [RequireComponent(typeof(Rigidbody), typeof(SphereCollider))]
     public class Grenade : MonoBehaviour
     {
         const float MaxWait = 2f;
-        static readonly Vector3 LineOfSightLift = Vector3.up * 0.2f;
 
         [SerializeField] GrenadeKind kind;
         [SerializeField] float fuseSeconds = 2.5f;
+        [Tooltip("Goes off at once when it touches anyone but its owner.")]
+        [SerializeField] bool explodesOnTouch;
         [SerializeField] GameObject explosionPrefab;
 
-        [Header("Frag only")]
+        [Header("Not for flash grenades")]
         [SerializeField] float radius = 6f;
         [SerializeField] float maxDamage = 130f;
         [Tooltip("The speed it gives the body of someone it kills at close range.")]
         [SerializeField] float maxPush = 9f;
 
         readonly Collider[] hits = new Collider[32];
-        Rigidbody body;
         Collider ownCollider;
-        Fighter owner;
         PrefabPool pool;
-        float fuseLeft;
+        Vector3 lastPosition;
+        float fuseLeft, size;
+        bool bumped;
 
+        public Fighter Owner { get; private set; }
         public int Bounces { get; private set; }
         public byte Number { get; private set; }
+        public GrenadeKind Kind => kind;
         public GameObject ExplosionPrefab => explosionPrefab;
+        protected Rigidbody Body { get; private set; }
+        protected bool Decides => Owner.Combat.Match.Decides;
+        /// <summary>From here it looks for victims, a little off the surface it lies on.</summary>
+        protected virtual Vector3 BlastCenter => transform.position + Vector3.up * 0.2f;
 
         void Awake()
         {
-            body = GetComponent<Rigidbody>();
+            Body = GetComponent<Rigidbody>();
             ownCollider = GetComponent<Collider>();
+            size = GetComponent<SphereCollider>().radius * transform.localScale.x;
         }
 
-        public void Launch(Fighter thrower, PrefabPool prefabPool, byte number, Vector3 velocity)
+        public virtual void Launch(Fighter thrower, PrefabPool prefabPool, byte number, Vector3 velocity)
         {
             // The pool reuses grenades, so stop ignoring whoever threw this one last time.
-            if (owner != null && owner.TryGetComponent(out Collider last)) Physics.IgnoreCollision(ownCollider, last, false);
-            owner = thrower;
+            if (Owner != null && Owner.TryGetComponent(out Collider last)) Physics.IgnoreCollision(ownCollider, last, false);
+            Owner = thrower;
             pool = prefabPool;
             Number = number;
-            if (owner.TryGetComponent(out Collider current)) Physics.IgnoreCollision(ownCollider, current, true);
+            if (Owner.TryGetComponent(out Collider current)) Physics.IgnoreCollision(ownCollider, current, true);
 
             fuseLeft = fuseSeconds;
             Bounces = 0;
-            body.position = transform.position;
-            body.rotation = transform.rotation;
-            body.linearVelocity = velocity;
-            body.angularVelocity = Random.insideUnitSphere * 12f;
+            bumped = false;
+            lastPosition = transform.position;
+            Body.isKinematic = false;
+            Body.position = transform.position;
+            Body.rotation = transform.rotation;
+            Body.linearVelocity = velocity;
+            Body.angularVelocity = Random.insideUnitSphere * 12f;
         }
 
-        void OnCollisionEnter() => Bounces++;
+        protected virtual void OnCollisionEnter(Collision collision)
+        {
+            Bounces++;
+            bumped |= collision.collider.TryGetComponent(out Fighter _);
+        }
 
         void Update()
         {
+            if (explodesOnTouch && Decides && TouchesSomeone()) Explode();
+            else Wait();
+        }
+
+        /// <summary>Counts down to the explosion.</summary>
+        protected virtual void Wait()
+        {
             fuseLeft -= Time.deltaTime;
             if (fuseLeft > 0f) return;
-            if (owner.Combat.Match.Decides) Explode();
+            if (Decides) Explode();
             else if (fuseLeft < -MaxWait) Vanish();
+        }
+
+        /// <summary>
+        /// Checks the whole way since the last frame, because a launched grenade is fast. It may
+        /// also have bounced off someone in between.
+        /// </summary>
+        bool TouchesSomeone()
+        {
+            Vector3 from = lastPosition;
+            lastPosition = transform.position;
+            return bumped || Sight.Touch(from, lastPosition, size + 0.03f, Owner, out _, out _);
         }
 
         public void Vanish()
         {
-            owner.Combat.Forget(this);
+            Owner.Combat.Forget(this);
             pool.Release(gameObject);
         }
 
-        void Explode()
+        /// <summary>Only the host calls this. The others are told.</summary>
+        public void Explode()
         {
             Vector3 center = transform.position;
-            if (kind == GrenadeKind.Frag) HurtEveryoneNear(center);
-            owner.Combat.Match.ReportExplosion(owner, kind, Number, center);
-            owner.Combat.Explode(kind, Number, center);
+            if (kind != GrenadeKind.Flash) HurtEveryoneNear(center);
+            Owner.Combat.Match.ReportExplosion(Owner, kind, Number, center);
+            Owner.Combat.Explode(kind, Number, center);
         }
 
         void HurtEveryoneNear(Vector3 center)
         {
+            Vector3 from = BlastCenter;
             int count = Physics.OverlapSphereNonAlloc(center, radius, hits, Layers.Solid, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 if (!hits[i].TryGetComponent(out Health health)) continue;
 
                 Vector3 point = hits[i].bounds.center;
-                bool blocked = Physics.Linecast(center + LineOfSightLift, point, out RaycastHit wall, Layers.Solid, QueryTriggerInteraction.Ignore)
+                bool blocked = Physics.Linecast(from, point, out RaycastHit wall, Layers.Solid, QueryTriggerInteraction.Ignore)
                     && wall.collider != hits[i] && wall.collider != ownCollider;
                 if (blocked) continue;
 
@@ -99,9 +134,9 @@ namespace JetpackShooter
                     Amount = maxDamage * strength,
                     Point = point,
                     Push = ((point - center).normalized + Vector3.up * 0.5f) * (maxPush * strength),
-                    Attacker = owner.gameObject
+                    Attacker = Owner.gameObject
                 };
-                owner.Combat.Match.Strike(owner, health, info, AttackKind.Grenade);
+                Owner.Combat.Match.Strike(Owner, health, info, AttackKind.Grenade);
             }
         }
     }

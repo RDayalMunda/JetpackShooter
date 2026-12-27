@@ -14,10 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: JetpackShooter::JetpackShooter.WeaponDefinition
   displayName: Mini Pistol
   model: {fileID: 919132149155446097, guid: e863cd59e52787946a6a023573b88f47, type: 3}
+  icon: {fileID: 21300000, guid: 153585b996798ca4c95a78d6352e648a, type: 3}
+  fires: 0
   automatic: 0
   worth: 1
   damage: 20
   secondsBetweenShots: 0.15
+  chargeSeconds: 0
   pelletsPerShot: 1
   spread: 2.8
   bulletSpeed: 63

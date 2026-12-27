@@ -1441,6 +1441,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 7a0c0f1bd3c40914ca034c6635aae7de, type: 2}
   - {fileID: 11400000, guid: 05dc227c260960841a016310123e5b19, type: 2}
   bulletPrefab: {fileID: 994838393351377702, guid: 1c9a1ef79805acd4f8269528182a569c, type: 3}
+  bubblePrefab: {fileID: 8307905405339107705, guid: c8504d4f8e44a924696c8706ba0c132d, type: 3}
   muzzleFlashPrefab: {fileID: 547099183750249557, guid: aedd7700f6b84d241a08b7fe7d063bab, type: 3}
   muzzleOffset: {x: 0.2, y: -0.14, z: 0.72}
   aimedMuzzleOffset: {x: 0, y: -0.06, z: 0.9}
@@ -1450,10 +1451,14 @@ MonoBehaviour:
   secondsBetweenMelee: 0.7
   fragPrefab: {fileID: 8714270966304159949, guid: d68bede3ef0c84a45afb9fe63923bbfe, type: 3}
   flashPrefab: {fileID: 8714270966304159949, guid: d090220647debe04d80c35cc5eff7df3, type: 3}
+  minePrefab: {fileID: 2273062015789491129, guid: 0baccd138a212d741a332265b3724930, type: 3}
+  launchedPrefab: {fileID: 7786962739841917887, guid: e106734878dc5e241834bc0dcd0a18b4, type: 3}
   firstGrenades:
     Frags: 2
     Flashes: 1
-  maxGrenades: 5
+    Mines: 1
+  maxGrenades: 6
+  maxPlacedMines: 2
   throwSpeed: 16
   secondsBetweenThrows: 0.6
 --- !u!114 &6982642045391731435
@@ -1512,6 +1517,7 @@ MonoBehaviour:
     fightMovement: 1
   preferredDistance: 10
   shotgunDistance: 8
+  launcherDistance: 5
   grenadeDistance: {x: 7, y: 18}
   carefulDistance: 14
   meleeRange: 1.8

@@ -116,14 +116,23 @@ namespace JetpackShooter
             for (int i = 0; i < circles.Length; i++) circles[i] = match.Pickups.Circles[i].EmptyLeft;
             var packs = new float[match.HealthPacks.Count];
             for (int i = 0; i < packs.Length; i++) packs[i] = match.HealthPacks[i].AwayLeft;
+            var mines = new List<MineInfo>();
+            foreach (Fighter fighter in match.Fighters)
+                foreach (Grenade grenade in fighter.Combat.Flying)
+                    if (grenade is Mine { IsStuck: true } mine) mines.Add(Describe(mine));
             return new MatchInfo
             {
                 TimeLeft = match.TimeLeft,
                 ResultsLeft = match.IsPlaying ? 0f : Mathf.Max(0.1f, match.ResultLeft),
                 YourId = guest != null ? guest.Id : Nobody,
-                Fighters = fighters, Items = items, Circles = circles, Packs = packs
+                Fighters = fighters, Items = items, Mines = mines.ToArray(), Circles = circles, Packs = packs
             };
         }
+
+        static MineInfo Describe(Mine mine) => new MineInfo
+        {
+            Owner = mine.Owner.Id, Number = mine.Number, Position = mine.transform.position, Rotation = mine.transform.rotation
+        };
 
         static FighterInfo Describe(Fighter fighter, WeaponCatalog catalog) => new FighterInfo
         {
@@ -141,6 +150,7 @@ namespace JetpackShooter
             for (int i = 0; i < info.Circles.Length; i++) match.Pickups.Circles[i].EmptyLeft = info.Circles[i];
             for (int i = 0; i < info.Packs.Length; i++) match.HealthPacks[i].StayAway(info.Packs[i]);
             foreach (ItemInfo item in info.Items) Show(item);
+            foreach (MineInfo mine in info.Mines) match.Find(mine.Owner)?.Combat.ShowMine(mine.Number, mine.Position, mine.Rotation);
             following = true;
             match.Continue(info.TimeLeft, info.ResultsLeft);
         }
@@ -413,6 +423,54 @@ namespace JetpackShooter
         void ExplodedRpc(byte id, GrenadeKind kind, byte number, Vector3 center, RpcParams target)
         {
             if (TryFind(id, out Fighter fighter)) fighter.Combat.Explode(kind, number, center);
+        }
+
+        public void TellStuck(Mine mine)
+        {
+            if (HasAudience) StuckRpc(Describe(mine), audience);
+        }
+
+        [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
+        void StuckRpc(MineInfo info, RpcParams target)
+        {
+            if (TryFind(info.Owner, out Fighter fighter) && fighter.Combat.FindFlying(info.Number) is Mine mine) mine.StickAt(info.Position, info.Rotation);
+        }
+
+        public void AskToSetOff(Mine mine)
+        {
+            if (CanAsk) SetOffRpc(mine.Owner.Id, mine.Number);
+        }
+
+        [Rpc(SendTo.Server)]
+        void SetOffRpc(byte owner, byte number, RpcParams info = default)
+        {
+            if (!TryGetGuest(info, out _)) return;
+            Fighter fighter = match.Find(owner);
+            if (fighter != null && fighter.Combat.FindFlying(number) is Mine mine) mine.Explode();
+        }
+
+        public void AskToBlockJet(Fighter victim)
+        {
+            if (CanAsk) BlockJetRpc(victim.Id);
+        }
+
+        [Rpc(SendTo.Server)]
+        void BlockJetRpc(byte victimId, RpcParams info = default)
+        {
+            if (!TryGetGuest(info, out Fighter attacker)) return;
+            Fighter victim = match.Find(victimId);
+            if (victim != null) match.DecideJetBlock(attacker, victim);
+        }
+
+        public void TellJetBlocked(Fighter attacker, Fighter victim, float seconds)
+        {
+            if (HasAudience) JetBlockedRpc(attacker.Id, victim.Id, seconds, audience);
+        }
+
+        [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
+        void JetBlockedRpc(byte attackerId, byte victimId, float seconds, RpcParams target)
+        {
+            if (TryFind(attackerId, out Fighter attacker) && TryFind(victimId, out Fighter victim)) match.ApplyJetBlock(attacker, victim, seconds);
         }
 
         // ---- Things to take ----

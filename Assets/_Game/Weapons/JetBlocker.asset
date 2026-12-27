@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1450d5ef23aa0804d8f53a13e0afaa5b, type: 3}
+  m_Name: JetBlocker
+  m_EditorClassIdentifier: JetpackShooter::JetpackShooter.WeaponDefinition
+  displayName: Jet Blocker
+  model: {fileID: 919132149155446097, guid: e7738879f75a3154ea95a8d60df7dd16, type: 3}
+  icon: {fileID: 21300000, guid: be5252b28195aa247a305239a5044f24, type: 3}
+  fires: 2
+  automatic: 0
+  worth: 0
+  damage: 0
+  secondsBetweenShots: 0.5
+  chargeSeconds: 2
+  pelletsPerShot: 1
+  spread: 0
+  bulletSpeed: 9
+  piercesWalls: 0
+  aimedSpread: 0
+  aimFieldOfView: 55
+  aimSeconds: 0.2
+  hasScope: 0
+  magazineSize: 2
+  reserveSize: 4
+  reloadSeconds: 2.5

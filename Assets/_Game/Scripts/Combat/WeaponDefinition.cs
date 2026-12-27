@@ -2,18 +2,26 @@ using UnityEngine;
 
 namespace JetpackShooter
 {
+    public enum Ammunition { Bullets, Grenades, JetBubbles }
+
     [CreateAssetMenu(menuName = "Jetpack Shooter/Weapon")]
     public class WeaponDefinition : ScriptableObject
     {
         public string displayName = "Weapon";
         public GameObject model;
+        [Tooltip("The model seen from the side, for the list of guns on the screen.")]
+        public Sprite icon;
+        public Ammunition fires;
         public bool automatic = true;
         [Tooltip("How much bots want this weapon. Higher is better.")]
         public int worth = 1;
 
         [Header("Shot")]
+        [Tooltip("Of one bullet. Grenades have their own damage.")]
         public float damage = 20f;
         [Min(0.02f)] public float secondsBetweenShots = 0.1f;
+        [Tooltip("How long fire has to be held before the shot. Zero fires at once.")]
+        [Min(0f)] public float chargeSeconds;
         [Min(1)] public int pelletsPerShot = 1;
         [Tooltip("Largest angle a bullet can stray without aiming, in degrees.")]
         public float spread = 0.6f;

@@ -14,10 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: JetpackShooter::JetpackShooter.WeaponDefinition
   displayName: SMG
   model: {fileID: 919132149155446097, guid: 8c6e2d687a5479244959aca66b4d16ae, type: 3}
+  icon: {fileID: 21300000, guid: 97951cb3e74a5514692100a23d4a0f0b, type: 3}
+  fires: 0
   automatic: 1
   worth: 3
   damage: 13
   secondsBetweenShots: 0.065
+  chargeSeconds: 0
   pelletsPerShot: 1
   spread: 4.2
   bulletSpeed: 63

@@ -14,10 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: JetpackShooter::JetpackShooter.WeaponDefinition
   displayName: Shotgun
   model: {fileID: 919132149155446097, guid: cadc75f362b780f439fb2a14e32d37c7, type: 3}
+  icon: {fileID: 21300000, guid: 26565107e10db684cb08188def378664, type: 3}
+  fires: 0
   automatic: 0
   worth: 3
   damage: 11
   secondsBetweenShots: 0.8
+  chargeSeconds: 0
   pelletsPerShot: 8
   spread: 5
   bulletSpeed: 49

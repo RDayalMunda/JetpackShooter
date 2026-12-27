@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1450d5ef23aa0804d8f53a13e0afaa5b, type: 3}
+  m_Name: GrenadeLauncher
+  m_EditorClassIdentifier: JetpackShooter::JetpackShooter.WeaponDefinition
+  displayName: Grenade Launcher
+  model: {fileID: 919132149155446097, guid: 44d99ff7fb9602b409185f361315d143, type: 3}
+  icon: {fileID: 21300000, guid: d477012c95061ac489b01e937763060a, type: 3}
+  fires: 1
+  automatic: 1
+  worth: 4
+  damage: 0
+  secondsBetweenShots: 0.33333334
+  chargeSeconds: 0
+  pelletsPerShot: 1
+  spread: 0
+  bulletSpeed: 28
+  piercesWalls: 0
+  aimedSpread: 0
+  aimFieldOfView: 55
+  aimSeconds: 0.2
+  hasScope: 0
+  magazineSize: 4
+  reserveSize: 12
+  reloadSeconds: 3

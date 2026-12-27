@@ -94,6 +94,14 @@ namespace JetpackShooter
             controller.enabled = true;
         }
 
+        /// <summary>Empties the tank and keeps it empty. Another hit starts the time again.</summary>
+        public void BlockJet(float seconds)
+        {
+            state.Fuel = 0f;
+            state.JetBlockLeft = seconds;
+            state.RefuelDelay = 0f; // it fills again as soon as the time is over
+        }
+
         public void Simulate(in PlayerCommand command, float dt)
         {
             state.Yaw = command.Yaw;
@@ -101,6 +109,7 @@ namespace JetpackShooter
             transform.rotation = Quaternion.Euler(0f, state.Yaw, 0f);
 
             UpdateCrouch(command.Crouch, dt);
+            state.JetBlockLeft = Mathf.Max(0f, state.JetBlockLeft - dt);
             state.DashCooldown = Mathf.Max(0f, state.DashCooldown - dt);
             if (command.DashUp) TryDash(Vector3.up);
             else if (command.Dash) TryDash(DashDirection(command.Move));
@@ -226,6 +235,7 @@ namespace JetpackShooter
 
         void Refuel(float dt)
         {
+            if (state.JetBlockLeft > 0f) return;
             if (state.RefuelDelay > 0f) state.RefuelDelay -= dt;
             else state.Fuel = Mathf.Min(maxFuel, state.Fuel + (state.Grounded ? groundRefuelRate : airRefuelRate) * dt);
         }

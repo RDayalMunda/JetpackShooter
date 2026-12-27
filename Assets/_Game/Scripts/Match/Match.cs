@@ -15,6 +15,8 @@ namespace JetpackShooter
         [SerializeField] float respawnSeconds = 3f;
         [SerializeField] float protectionSeconds = 2f;
         [SerializeField] float resultSeconds = 10f;
+        [Tooltip("How long a jet blocker keeps the jetpack empty.")]
+        [SerializeField] float jetBlockSeconds = 10f;
 
         [Header("Scene")]
         [SerializeField] Fighter localPlayer;
@@ -140,6 +142,7 @@ namespace JetpackShooter
             fighter.Hurt -= OnHurt;
             fighter.Died -= OnDied;
             fighter.Leave();
+            fighter.Combat.RemoveMines();
             // Not destroyed, because its bullets may still be flying.
             fighter.gameObject.SetActive(false);
             UpdateStandings();
@@ -206,6 +209,36 @@ namespace JetpackShooter
             else Link.AskToStrike(victim, damage, kind, weapon);
         }
 
+        /// <summary>A bullet met a mine on this device. The host makes it go off.</summary>
+        public void SetOff(Fighter shooter, Mine mine)
+        {
+            if (shooter.IsRemote) return;
+            if (Decides) mine.Explode();
+            else Link.AskToSetOff(mine);
+        }
+
+        /// <summary>A jet blocker's bubble met someone on this device. The host decides whether it counts.</summary>
+        public void BlockJet(Fighter attacker, Fighter victim)
+        {
+            if (attacker.IsRemote) return;
+            if (Decides) DecideJetBlock(attacker, victim);
+            else Link.AskToBlockJet(victim);
+        }
+
+        /// <summary>Host only.</summary>
+        public void DecideJetBlock(Fighter attacker, Fighter victim)
+        {
+            if (!IsPlaying || !victim.IsInPlay || victim.IsProtected || !attacker.IsEnemyOf(victim)) return;
+            ApplyJetBlock(attacker, victim, jetBlockSeconds);
+            Link.TellJetBlocked(attacker, victim, jetBlockSeconds);
+        }
+
+        public void ApplyJetBlock(Fighter attacker, Fighter victim, float seconds)
+        {
+            victim.BlockJet(seconds);
+            attacker.Combat.ReportHit(false);
+        }
+
         /// <summary>Swaps the gun in hand for this one, if the host agrees.</summary>
         public void Take(Fighter fighter, Pickup item)
         {
@@ -233,6 +266,7 @@ namespace JetpackShooter
         public void ReportShot(Fighter fighter, in Shot shot) => Link.SendShot(fighter, shot);
         public void ReportThrow(Fighter fighter, GrenadeKind kind, byte number, Vector3 from, Vector3 velocity) => Link.SendThrow(fighter, kind, number, from, velocity);
         public void ReportExplosion(Fighter fighter, GrenadeKind kind, byte number, Vector3 center) => Link.TellExploded(fighter, kind, number, center);
+        public void ReportStuck(Mine mine) => Link.TellStuck(mine);
         public void ReportPackTaken(HealthPack pack, Fighter fighter) => Link.TellPackTaken(Array.IndexOf(healthPacks, pack), fighter);
 
         public void ReportGift(Fighter fighter, in Gift gift)

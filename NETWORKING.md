@@ -19,6 +19,8 @@
 | Hits | The shooter's device reports a hit, with the damage for the body part it saw. The host checks it and applies the damage |
 | Everything else | The host decides: health, deaths, respawns, bots, grenades, pickups, circles, health packs, score and time |
 | Flash grenades | The host says where one goes off. Each device works out how much its own player is blinded, and the host does it for bots |
+| Mines | The host says where one sticks and when it goes off. Someone who joins late gets every mine that lies in the arena |
+| Jet blocker | The shooter's device reports whom the bubble met. The host checks it, and the victim's own device empties the jetpack |
 | Healing over time | Each device counts it for every fighter. Every hit from the host carries the exact health, so they stay in step |
 | Playing alone | Uses the same path as hosting, so there is only one set of rules |
 

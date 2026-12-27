@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace JetpackShooter
 {
-    /// <summary>The first thing in the way of a bullet: a fighter, or else a wall.</summary>
+    /// <summary>The first thing in the way of a bullet: a fighter, or else a wall or a mine.</summary>
     public struct BulletHit
     {
         public Vector3 Point, Normal;
@@ -35,7 +35,7 @@ namespace JetpackShooter
         {
             hit = default;
             hit.Distance = distance;
-            if (Physics.Raycast(from, direction, out RaycastHit wall, distance, Layers.Walls, QueryTriggerInteraction.Ignore))
+            if (Physics.Raycast(from, direction, out RaycastHit wall, distance, Layers.Shootable, QueryTriggerInteraction.Ignore))
                 hit = new BulletHit { Point = wall.point, Normal = wall.normal, Distance = wall.distance, Wall = wall.collider };
 
             foreach (Fighter fighter in fighters)
@@ -45,6 +45,26 @@ namespace JetpackShooter
                 hit = new BulletHit { Point = from + direction * at, Normal = normal, Distance = at, Victim = fighter, Zone = zone };
             }
             return hit.Wall != null || hit.Victim != null;
+        }
+
+        /// <summary>The first fighter that a ball touches on its way, and where the ball is then.</summary>
+        public static bool Touch(Vector3 from, Vector3 to, float radius, Fighter ignore, out Fighter touched, out Vector3 at)
+        {
+            touched = null;
+            Vector3 way = to - from;
+            // Something that lies still is checked where it is.
+            Vector3 direction = way != Vector3.zero ? way.normalized : Vector3.down;
+            float nearest = float.MaxValue;
+            int count = Physics.SphereCastNonAlloc(from, radius, direction, Hits, way.magnitude, 1 << Layers.Actors, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                if (Hits[i].distance >= nearest || !Hits[i].collider.TryGetComponent(out Fighter fighter)) continue;
+                if (fighter == ignore || !fighter.IsInPlay) continue;
+                nearest = Hits[i].distance;
+                touched = fighter;
+            }
+            at = touched != null ? from + direction * nearest : to;
+            return touched != null;
         }
 
         static bool Nearest(int count, Transform ignore, out RaycastHit nearest)

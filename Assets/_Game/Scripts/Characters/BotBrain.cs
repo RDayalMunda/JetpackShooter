@@ -37,6 +37,8 @@ namespace JetpackShooter
         [Header("Fighting")]
         [SerializeField] float preferredDistance = 10f;
         [SerializeField] float shotgunDistance = 8f;
+        [Tooltip("Closer than this it does not use the grenade launcher.")]
+        [SerializeField] float launcherDistance = 5f;
         [SerializeField] Vector2 grenadeDistance = new Vector2(7f, 18f);
         [Tooltip("Beyond this distance it aims carefully, which also slows it down.")]
         [SerializeField] float carefulDistance = 14f;
@@ -59,6 +61,7 @@ namespace JetpackShooter
         Vector3 goal, heading, progressFrom, aimOffset;
         float yaw, pitch, seenFor, thinkLeft, goalLeft, progressLeft, detourLeft, strafeLeft, burstLeft, grenadeLeft, hopLeft, lookAwayLeft;
         float strafe = 1f;
+        GrenadeKind? toThrow;
         bool isDummy, seesTarget, climbing, firing, triggerDown;
 
         /// <summary>Called by the match when it adds the bot, before the first spawn.</summary>
@@ -88,6 +91,7 @@ namespace JetpackShooter
             target = null;
             wanted = null;
             wantedPack = null;
+            toThrow = null;
             seesTarget = climbing = firing = false;
             seenFor = thinkLeft = goalLeft = detourLeft = hopLeft = lookAwayLeft = 0f;
             progressLeft = 1f;
@@ -226,6 +230,8 @@ namespace JetpackShooter
                 Gun gun = combat.GunIn(i);
                 float score = Worth(i);
                 if (!gun.IsEmpty && gun.Definition.pelletsPerShot > 1) score += distance < shotgunDistance ? 5f : -2f;
+                // Its own grenades would hurt it too.
+                if (gun.Definition.fires == Ammunition.Grenades && distance < launcherDistance) score = 0f;
                 if (score <= bestScore) continue;
                 bestScore = score;
                 best = i;
@@ -298,18 +304,29 @@ namespace JetpackShooter
             if (grenadeLeft <= 0f && onTarget && seenFor > 1f && distance > grenadeDistance.x && distance < grenadeDistance.y)
             {
                 grenadeLeft = skill.secondsBetweenGrenades * Random.Range(0.8f, 1.4f);
-                ThrowGrenade(ref command);
+                toThrow = ChooseGrenade();
             }
+            if (toThrow.HasValue) ThrowGrenade(ref command, toThrow.Value);
         }
 
-        void ThrowGrenade(ref PlayerCommand command)
+        /// <summary>Any kind it still has, each equally likely.</summary>
+        GrenadeKind? ChooseGrenade()
         {
-            GrenadeSet left = combat.Grenades;
-            if (left.Total == 0) return;
-            bool flash = left.Frags == 0 || (left.Flashes > 0 && Random.value < 0.5f);
-            command.SwitchGrenade = combat.SelectedGrenade != (flash ? GrenadeKind.Flash : GrenadeKind.Frag);
-            command.ThrowGrenade = true;
-            if (flash) lookAwayLeft = LookAwaySeconds;
+            GrenadeKind? chosen = null;
+            int kinds = 0;
+            for (int i = 0; i < GrenadeSet.Kinds; i++)
+                if (combat.Grenades[(GrenadeKind)i] > 0 && Random.Range(0, ++kinds) == 0) chosen = (GrenadeKind)i;
+            return chosen;
+        }
+
+        /// <summary>Goes through the kinds, one each tick, until the right one is chosen.</summary>
+        void ThrowGrenade(ref PlayerCommand command, GrenadeKind kind)
+        {
+            command.ThrowGrenade = combat.SelectedGrenade == kind;
+            command.SwitchGrenade = !command.ThrowGrenade;
+            if (!command.ThrowGrenade) return;
+            toThrow = null;
+            if (kind == GrenadeKind.Flash) lookAwayLeft = LookAwaySeconds;
         }
 
         void ChooseHeading()

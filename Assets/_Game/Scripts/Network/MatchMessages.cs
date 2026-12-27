@@ -179,6 +179,14 @@ namespace JetpackShooter
         public byte Circle, Falling;
     }
 
+    /// <summary>One mine that sticks somewhere in the arena.</summary>
+    public struct MineInfo : INetworkSerializeByMemcpy
+    {
+        public Vector3 Position;
+        public Quaternion Rotation;
+        public byte Owner, Number;
+    }
+
     /// <summary>The whole match as it is now, for someone who just came in.</summary>
     public struct MatchInfo : INetworkSerializable
     {
@@ -188,6 +196,7 @@ namespace JetpackShooter
         public byte YourId;
         public FighterInfo[] Fighters;
         public ItemInfo[] Items;
+        public MineInfo[] Mines;
         /// <summary>Seconds until each circle has a new item, and until each health pack is back.</summary>
         public float[] Circles, Packs;
 
@@ -198,6 +207,7 @@ namespace JetpackShooter
             serializer.SerializeValue(ref YourId);
             serializer.SerializeValue(ref Fighters);
             serializer.SerializeValue(ref Items);
+            serializer.SerializeValue(ref Mines);
             serializer.SerializeValue(ref Circles);
             serializer.SerializeValue(ref Packs);
         }

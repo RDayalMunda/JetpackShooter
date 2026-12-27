@@ -3,17 +3,22 @@ using UnityEngine.UI;
 
 namespace JetpackShooter
 {
-    /// <summary>Ammo with its warnings, grenades, and a crosshair that changes colour when a hit lands.</summary>
+    /// <summary>Both guns with their ammo, its warnings, grenades, and a crosshair that changes colour when a hit lands.</summary>
     public class CombatHud : MonoBehaviour
     {
         [SerializeField] PlayerCombat combat;
-        [SerializeField] Text ammoText;
+        [Tooltip("One for each gun, in the order of their keys.")]
+        [SerializeField] GunRow[] gunRows;
         [SerializeField] Text grenadeText;
         [Tooltip("On the touch buttons: what is thrown, and what the other button changes to.")]
         [SerializeField] Text throwLabel, switchLabel;
         [SerializeField] Image crosshair;
         [SerializeField] Color hitColor = new Color(1f, 0.6f, 0.1f);
         [SerializeField] Color killColor = new Color(1f, 0.15f, 0.1f);
+
+        [Tooltip("Under the crosshair: how long fire still has to be held.")]
+        [SerializeField] GameObject chargeBar;
+        [SerializeField] RectTransform chargeFill;
 
         [Header("Low ammo")]
         [Tooltip("Near the crosshair: what to do about an empty gun.")]
@@ -25,12 +30,9 @@ namespace JetpackShooter
 
         Color normalColor;
         float markerLeft;
-        int shownAmmo = -1, shownReserve = -1;
         GrenadeSet shownGrenades;
         GrenadeKind shownKind;
         bool grenadesShown;
-        bool shownReloading;
-        WeaponDefinition shownWeapon;
 
         void Awake() => normalColor = crosshair.color;
         void OnEnable() => combat.HitLanded += OnHitLanded;
@@ -43,19 +45,30 @@ namespace JetpackShooter
             crosshair.rectTransform.localScale = Vector3.one * 2f;
         }
 
-        void ShowWarning()
+        void ShowGuns()
         {
             bool empty = combat.Ammo == 0;
             bool low = combat.Ammo <= combat.CurrentWeapon.magazineSize * lowFraction;
             Color color = empty ? emptyColor : low ? lowColor : Color.white;
             if (low && !empty) color.a = 0.75f + 0.25f * Mathf.Sin(Time.time * 8f);
-            ammoText.color = color;
+            for (int slot = 0; slot < gunRows.Length; slot++)
+            {
+                bool inHand = slot == combat.CurrentSlot;
+                gunRows[slot].Show(combat.GunIn(slot), inHand, inHand && combat.IsReloading, color);
+            }
 
             string hint = !empty || combat.IsReloading ? ""
                 : combat.Reserve > 0 ? "Reload"
                 : combat.IsOutOfAmmo ? "Melee"
                 : "Swap gun";
             if (hintText.text != hint) hintText.text = hint;
+        }
+
+        void ShowCharge()
+        {
+            float amount = combat.ChargeAmount;
+            if (chargeBar.activeSelf != amount > 0f) chargeBar.SetActive(amount > 0f);
+            if (amount > 0f) chargeFill.anchorMax = new Vector2(amount, 1f);
         }
 
         void Update()
@@ -70,20 +83,9 @@ namespace JetpackShooter
                 }
             }
 
-            ShowWarning();
-
+            ShowGuns();
+            ShowCharge();
             // Text is rebuilt only when it changes, because rebuilding it is slow on phones.
-            if (shownAmmo != combat.Ammo || shownReserve != combat.Reserve || shownReloading != combat.IsReloading || shownWeapon != combat.CurrentWeapon)
-            {
-                shownAmmo = combat.Ammo;
-                shownReserve = combat.Reserve;
-                shownReloading = combat.IsReloading;
-                shownWeapon = combat.CurrentWeapon;
-                string count = shownReloading ? "Reloading"
-                    : shownAmmo + shownReserve == 0 ? "Empty"
-                    : $"{shownAmmo} / {shownReserve}";
-                ammoText.text = $"{shownWeapon.displayName}\n{count}";
-            }
             if (!grenadesShown || !shownGrenades.Equals(combat.Grenades) || shownKind != combat.SelectedGrenade) ShowGrenades();
         }
 
@@ -92,13 +94,12 @@ namespace JetpackShooter
             grenadesShown = true;
             shownGrenades = combat.Grenades;
             shownKind = combat.SelectedGrenade;
-            bool frag = shownKind == GrenadeKind.Frag;
-            grenadeText.text = $"{Line("Frag", shownGrenades.Frags, frag)}\n{Line("Flash", shownGrenades.Flashes, !frag)}";
-            throwLabel.text = $"Throw\n{(frag ? "Frag" : "Flash")}";
-            switchLabel.text = $"Use\n{(frag ? "Flash" : "Frag")}";
+            grenadeText.text = $"{Line(GrenadeKind.Frag)}\n{Line(GrenadeKind.Flash)}\n{Line(GrenadeKind.Mine)}";
+            throwLabel.text = $"Throw\n{shownKind}";
+            switchLabel.text = $"Use\n{combat.NextGrenade}";
         }
 
-        static string Line(string kind, int count, bool selected) =>
-            selected ? $"<b>> {kind} {count}</b>" : $"<color=#FFFFFF90>{kind} {count}</color>";
+        string Line(GrenadeKind kind) =>
+            kind == shownKind ? $"<b>> {kind} {shownGrenades[kind]}</b>" : $"<color=#FFFFFF90>{kind} {shownGrenades[kind]}</color>";
     }
 }

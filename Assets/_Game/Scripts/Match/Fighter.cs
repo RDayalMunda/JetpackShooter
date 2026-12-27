@@ -65,10 +65,20 @@ namespace JetpackShooter
         /// <summary>The newest movement, ready to send. Someone else's is passed on as it came.</summary>
         public Motion Motion => IsRemote ? remoteBody.Latest : new Motion(controller.SimulatedTime, Life, motor.State);
         public bool HasMotion => !IsRemote || remoteBody.HasMotion;
+        /// <summary>Seconds until the jetpack can fill up again after a jet blocker.</summary>
+        public float JetBlockLeft => motor.State.JetBlockLeft;
         public Vector3 Velocity => motor.State.Velocity;
         public Vector3 ChestPosition => motor.State.Position + Vector3.up * (motor.State.Height * 0.65f);
 
         public bool IsEnemyOf(Fighter other) => other != this && (Team == 0 || Team != other.Team);
+
+        public Vector3 ClosestPoint(Vector3 point) => hitbox.ClosestPoint(point);
+
+        /// <summary>Takes the jetpack fuel away for a while. Only the device that moves this fighter needs to know.</summary>
+        public void BlockJet(float seconds)
+        {
+            if (!IsRemote) motor.BlockJet(seconds);
+        }
 
         void Awake()
         {
