@@ -17,6 +17,7 @@ namespace JetpackShooter
         [SerializeField] Color waitingColor = new Color(0.7f, 0.78f, 0.88f);
 
         [Header("Settings")]
+        [SerializeField] Dropdown map;
         [SerializeField] Stepper minutes;
         [SerializeField] Stepper bots;
         [SerializeField] Stepper difficulty;
@@ -34,6 +35,9 @@ namespace JetpackShooter
         void Awake()
         {
             rowTemplate.SetActive(false);
+            map.ClearOptions();
+            map.AddOptions(new List<string>(GameMaps.Names));
+            map.onValueChanged.AddListener(choice => room.Map = (GameMap)choice);
             minutes.Stepped += step => room.Minutes += step;
             bots.Stepped += step => room.BotCount += step;
             difficulty.Stepped += step => room.Difficulty += step;
@@ -80,6 +84,9 @@ namespace JetpackShooter
             ShowMembers();
 
             bool canChange = room.IsHost && room.State == RoomState.Lobby;
+            map.SetValueWithoutNotify((int)room.Map);
+            map.interactable = canChange;
+            if (!canChange) map.Hide();
             minutes.Show($"{room.Minutes} min", canChange && room.Minutes > Room.MinMinutes, canChange && room.Minutes < Room.MaxMinutes);
             bots.gameObject.SetActive(room.BotsEnabled);
             bots.Show(room.BotCount.ToString(), canChange && room.BotCount > 1, canChange && room.BotCount < room.MaxBots);

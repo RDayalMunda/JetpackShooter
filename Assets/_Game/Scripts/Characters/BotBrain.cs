@@ -11,6 +11,7 @@ namespace JetpackShooter
     public class BotBrain : MonoBehaviour, IPlayerCommandSource
     {
         const float ThinkInterval = 0.15f;
+        const float SearchSeconds = 8f;
         const float LookAwaySeconds = 1.9f; // a little longer than the fuse of a flash grenade
 
         [Header("Skill")]
@@ -144,7 +145,7 @@ namespace JetpackShooter
             float nearestDistance = float.MaxValue, nearestVisibleDistance = sightDistance;
             foreach (Fighter other in match.Fighters)
             {
-                if (!other.IsInPlay || !self.IsEnemyOf(other)) continue;
+                if (!other.IsInPlay || !self.IsEnemyOf(other) || other.IsHiddenFrom(self)) continue;
                 float distance = Vector3.Distance(motor.EyePosition, other.ChestPosition);
                 if (distance < nearestDistance)
                 {
@@ -161,6 +162,8 @@ namespace JetpackShooter
             seesTarget = nearestVisible != null;
             Fighter next = seesTarget ? nearestVisible : nearest;
             if (next != target) seenFor = 0f;
+            // Whoever hides or dies is looked for where they were, and someone new is followed at once.
+            if (next != target) goalLeft = next == null ? SearchSeconds : 0f;
             target = next;
             aimOffset = Random.insideUnitSphere * skill.aimError;
         }
@@ -350,6 +353,12 @@ namespace JetpackShooter
             {
                 goal = target.transform.position;
                 goalLeft = 1.5f;
+            }
+            else if (target == null && goalLeft <= 0f)
+            {
+                // Everyone is hidden or dead, so it looks around.
+                goal = match.Pickups.Circles[Random.Range(0, match.Pickups.Circles.Count)].transform.position;
+                goalLeft = SearchSeconds;
             }
 
             Vector3 toGoal = goal - position;

@@ -42,7 +42,7 @@ namespace JetpackShooter
         void LateUpdate()
         {
             shownFor = fighter.IsInPlay ? shownFor - Time.deltaTime : 0f;
-            bool show = shownFor > 0f;
+            bool show = shownFor > 0f && !fighter.IsUnseen;
             if (bar.activeSelf != show) bar.SetActive(show);
             if (!show) return;
 

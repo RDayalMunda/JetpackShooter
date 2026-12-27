@@ -12,7 +12,6 @@ namespace JetpackShooter
     {
         [SerializeField] Room room;
         [SerializeField] NetworkSession session;
-        [SerializeField] string arenaScene = "Arena";
         [Tooltip("The menu's camera, lights and screens, hidden during a match.")]
         [SerializeField] GameObject menu;
 
@@ -51,6 +50,7 @@ namespace JetpackShooter
 
         IEnumerator EnterArena()
         {
+            string arenaScene = room.Map.SceneName();
             yield return SceneManager.LoadSceneAsync(arenaScene, LoadSceneMode.Additive);
             Scene arena = SceneManager.GetSceneByName(arenaScene);
             SceneManager.SetActiveScene(arena); // the arena's sky and lighting apply

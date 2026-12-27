@@ -13,7 +13,8 @@
 | --- | --- |
 | Finding rooms | A joining device asks the Wi-Fi once a second on UDP port 47777. Hosts answer with name, players, status and version |
 | Connecting | UDP port 7777. The host refuses a full room or another game version |
-| Scenes | Each device loads the arena itself. Netcode's scene management is off |
+| Scenes | The host picks the map in the room, and the room's state carries it to everyone. Each device then loads that map itself. Netcode's scene management is off |
+| Hiding in grass | No messages. Each device works out who is hidden from their position, crouching and last attack, and the host does it for bots |
 | Network objects | One: `Room Link`, with `NetworkRoom` and `NetworkMatch`. Fighters and items are ordinary objects with their own ids |
 | Movement | Each device moves its own player and sends 30 messages a second. Others are shown 0.1 seconds late, so they move smoothly |
 | Hits | The shooter's device reports a hit, with the damage for the body part it saw. The host checks it and applies the damage. Its answer to everyone names the weapon, for the kill messages |

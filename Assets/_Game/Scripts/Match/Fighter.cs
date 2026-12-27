@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace JetpackShooter
@@ -16,6 +17,13 @@ namespace JetpackShooter
     [RequireComponent(typeof(Blindness), typeof(BodyShape))]
     public class Fighter : MonoBehaviour
     {
+        /// <summary>How long an attack or a hit gives away someone who hides.</summary>
+        const float RevealSeconds = 2f;
+        /// <summary>Enemies this close find someone who hides.</summary>
+        const float FindDistance = 2f;
+        /// <summary>Between the height of a crouching and a standing body.</summary>
+        const float HidingHeight = 1.3f;
+
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
 
         [SerializeField] string displayName = "Player";
@@ -36,7 +44,9 @@ namespace JetpackShooter
         PrefabPool pool;
         Renderer[] parts;
         MaterialPropertyBlock flash;
-        float flashLeft, protectionLeft;
+        float flashLeft, protectionLeft, revealedLeft;
+        readonly List<Renderer> shownParts = new List<Renderer>();
+        bool unseen;
         Perks perks;
 
         public event Action Spawned;
@@ -88,6 +98,20 @@ namespace JetpackShooter
         public Vector3 Velocity => motor.State.Velocity;
         public Vector3 ChestPosition => motor.State.Position + Vector3.up * (motor.State.Height * 0.65f);
 
+        public bool IsCrouching => motor.State.Height < HidingHeight;
+
+        /// <summary>
+        /// Crouching in tall grass, and not given away by an attack or a hit. Every device works
+        /// this out for itself, from what it already knows about the fighter.
+        /// </summary>
+        public bool IsHidden => IsInPlay && IsCrouching && revealedLeft <= 0f && combat.Match.IsInGrass(motor.State.Position);
+
+        public bool IsHiddenFrom(Fighter viewer) =>
+            IsHidden && (motor.State.Position - viewer.motor.State.Position).sqrMagnitude > FindDistance * FindDistance;
+
+        /// <summary>Not drawn on this device, because the player here cannot know about them.</summary>
+        public bool IsUnseen => unseen;
+
         public bool IsEnemyOf(Fighter other) => other != this && (Team == 0 || Team != other.Team);
 
         public Collider Hitbox => hitbox;
@@ -122,6 +146,7 @@ namespace JetpackShooter
             Health.Damaged += OnDamaged;
             Health.Died += OnDied;
             combat.Attacked += EndProtection;
+            combat.Attacked += Reveal;
         }
 
         void OnDisable()
@@ -129,6 +154,7 @@ namespace JetpackShooter
             Health.Damaged -= OnDamaged;
             Health.Died -= OnDied;
             combat.Attacked -= EndProtection;
+            combat.Attacked -= Reveal;
         }
 
         public void JoinMatch(Match match, PrefabPool prefabPool)
@@ -164,6 +190,7 @@ namespace JetpackShooter
             Health.Invulnerable = protectionSeconds > 0f;
             LastKiller = null;
             Body = null;
+            revealedLeft = 0f;
             IsInPlay = true;
             visuals.SetActive(true);
             SetMoving(true);
@@ -216,11 +243,26 @@ namespace JetpackShooter
                 protectionLeft -= Time.deltaTime;
                 if (protectionLeft <= 0f) EndProtection();
             }
+            revealedLeft -= Time.deltaTime;
             if (flashLeft > 0f)
             {
                 flashLeft -= Time.deltaTime;
                 if (flashLeft <= 0f) SetFlash(null);
             }
+        }
+
+        void Reveal() => revealedLeft = RevealSeconds;
+
+        void LateUpdate()
+        {
+            Match match = combat.Match;
+            if (match == null || this == match.LocalPlayer) return;
+            bool hide = IsHiddenFrom(match.LocalPlayer);
+            if (!hide && !unseen) return;
+            unseen = hide;
+            // Asked for again each time, because a new gun has new parts.
+            visuals.GetComponentsInChildren(true, shownParts);
+            foreach (Renderer part in shownParts) part.forceRenderingOff = hide;
         }
 
         public void EndProtection()
@@ -231,6 +273,7 @@ namespace JetpackShooter
 
         void OnDamaged(DamageInfo damage)
         {
+            Reveal();
             flashLeft = 0.08f;
             SetFlash(flash);
             Hurt?.Invoke(this, damage);

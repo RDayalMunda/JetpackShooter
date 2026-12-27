@@ -32,6 +32,7 @@ namespace JetpackShooter
         int minutes, botCount;
         bool botsEnabled;
         BotDifficulty difficulty;
+        GameMap map;
 
         /// <summary>Raised when anything about the room changes, except the running countdown.</summary>
         public event Action Changed;
@@ -55,6 +56,7 @@ namespace JetpackShooter
             get => difficulty;
             set => Set(ref difficulty, (BotDifficulty)Mathf.Clamp((int)value, (int)BotDifficulty.Dummy, (int)BotDifficulty.Hard));
         }
+        public GameMap Map { get => map; set => Set(ref map, value); }
         public int MaxBots => MaxPlayers - members.Count;
         /// <summary>How many bots the match gets.</summary>
         public int ActiveBots => BotsEnabled ? BotCount : 0;
@@ -79,6 +81,7 @@ namespace JetpackShooter
             botCount = DefaultBots;
             botsEnabled = false;
             difficulty = BotDifficulty.Normal;
+            map = GameMap.Arena;
             Enter(RoomState.Lobby);
         }
 
@@ -174,7 +177,7 @@ namespace JetpackShooter
             return new RoomSnapshot
             {
                 State = State, RoomName = RoomName, Minutes = Minutes, BotsEnabled = BotsEnabled, BotCount = BotCount,
-                Difficulty = Difficulty, CountdownLeft = CountdownLeft, Members = copies
+                Difficulty = Difficulty, Map = Map, CountdownLeft = CountdownLeft, Members = copies
             };
         }
 
@@ -187,6 +190,7 @@ namespace JetpackShooter
             botsEnabled = snapshot.BotsEnabled;
             botCount = snapshot.BotCount;
             difficulty = snapshot.Difficulty;
+            map = snapshot.Map;
             CountdownLeft = snapshot.CountdownLeft;
             members.Clear();
             foreach (RoomSnapshot.Member copy in snapshot.Members)

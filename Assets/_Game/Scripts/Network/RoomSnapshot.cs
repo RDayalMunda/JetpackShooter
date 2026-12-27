@@ -25,6 +25,7 @@ namespace JetpackShooter
         public int Minutes, BotCount;
         public bool BotsEnabled;
         public BotDifficulty Difficulty;
+        public GameMap Map;
         public float CountdownLeft;
         public Member[] Members;
 
@@ -36,6 +37,7 @@ namespace JetpackShooter
             serializer.SerializeValue(ref BotCount);
             serializer.SerializeValue(ref BotsEnabled);
             serializer.SerializeValue(ref Difficulty);
+            serializer.SerializeValue(ref Map);
             serializer.SerializeValue(ref CountdownLeft);
             serializer.SerializeValue(ref Members);
         }

@@ -26,6 +26,8 @@ namespace JetpackShooter
         [SerializeField] PickupField pickups;
         [SerializeField] HealthPack[] healthPacks;
         [SerializeField] Transform[] spawnPoints;
+        [Tooltip("Tall grass to hide in. Empty on maps without it.")]
+        [SerializeField] GrassPatch[] grass = Array.Empty<GrassPatch>();
 
         readonly List<Fighter> fighters = new List<Fighter>();
         readonly List<Fighter> standings = new List<Fighter>();
@@ -100,6 +102,20 @@ namespace JetpackShooter
             // Bots make room for people.
             if (fighters.Count >= Room.MaxPlayers) Remove(fighters.FindLast(fighter => fighter.IsBot));
             return AddRemote(NewId(), playerName);
+        }
+
+        public bool IsInGrass(Vector3 feet)
+        {
+            foreach (GrassPatch patch in grass)
+                if (patch.Contains(feet)) return true;
+            return false;
+        }
+
+        /// <summary>The grass around the local player bends down on this device, or they would see nothing else.</summary>
+        void LateUpdate()
+        {
+            bool canHide = localPlayer.IsInPlay && localPlayer.IsCrouching;
+            foreach (GrassPatch patch in grass) patch.Show(canHide && patch.Contains(localPlayer.transform.position));
         }
 
         public void SpawnNow(Fighter fighter) => Spawn(fighter);
