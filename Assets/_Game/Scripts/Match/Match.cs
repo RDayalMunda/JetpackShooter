@@ -35,6 +35,8 @@ namespace JetpackShooter
 
         /// <summary>Raised when kills, deaths or the list of fighters change.</summary>
         public event Action ScoreChanged;
+        /// <summary>The victim, and who did it, or null for a fall.</summary>
+        public event Action<Fighter, Fighter> FighterDied;
         public event Action Finished;
         /// <summary>Raised on the host when the results have been shown long enough.</summary>
         public event Action Closed;
@@ -196,8 +198,10 @@ namespace JetpackShooter
         /// A hit that was seen on this device. The host applies it at once. A guest's device asks
         /// the host, whose answer arrives a moment later.
         /// </summary>
-        public void Strike(Fighter attacker, Health target, in DamageInfo damage, AttackKind kind, WeaponDefinition weapon = null)
+        public void Strike(Fighter attacker, Health target, DamageInfo damage, AttackKind kind, WeaponDefinition weapon = null)
         {
+            damage.Kind = kind;
+            damage.Weapon = weapon;
             if (kind == AttackKind.Grenade)
             {
                 if (Decides) target.TakeDamage(damage);
@@ -206,7 +210,7 @@ namespace JetpackShooter
             // Someone else's bullets are only for show here. Their own device reports the hits.
             if (attacker.IsRemote || !target.TryGetComponent(out Fighter victim)) return;
             if (Decides) target.TakeDamage(damage);
-            else Link.AskToStrike(victim, damage, kind, weapon);
+            else Link.AskToStrike(victim, damage);
         }
 
         /// <summary>A bullet met a mine on this device. The host makes it go off.</summary>
@@ -217,7 +221,7 @@ namespace JetpackShooter
             else Link.AskToSetOff(mine);
         }
 
-        /// <summary>A jet blocker's bubble met someone on this device. The host decides whether it counts.</summary>
+        /// <summary>A jet blocker's bubble met someone on this device, maybe its own shooter. The host decides whether it counts.</summary>
         public void BlockJet(Fighter attacker, Fighter victim)
         {
             if (attacker.IsRemote) return;
@@ -228,7 +232,7 @@ namespace JetpackShooter
         /// <summary>Host only.</summary>
         public void DecideJetBlock(Fighter attacker, Fighter victim)
         {
-            if (!IsPlaying || !victim.IsInPlay || victim.IsProtected || !attacker.IsEnemyOf(victim)) return;
+            if (!IsPlaying || !victim.IsInPlay || victim.IsProtected) return;
             ApplyJetBlock(attacker, victim, jetBlockSeconds);
             Link.TellJetBlocked(attacker, victim, jetBlockSeconds);
         }
@@ -236,7 +240,7 @@ namespace JetpackShooter
         public void ApplyJetBlock(Fighter attacker, Fighter victim, float seconds)
         {
             victim.BlockJet(seconds);
-            attacker.Combat.ReportHit(false);
+            if (attacker != victim) attacker.Combat.ReportHit(false);
         }
 
         /// <summary>Swaps the gun in hand for this one, if the host agrees.</summary>
@@ -295,6 +299,7 @@ namespace JetpackShooter
             victim.Deaths++;
             victim.RespawnLeft = respawnSeconds;
             if (killer != null && killer.IsEnemyOf(victim)) killer.Kills++;
+            FighterDied?.Invoke(victim, killer);
             if (Decides) pickups.DropAll(victim);
             UpdateStandings();
         }

@@ -99,11 +99,7 @@ namespace JetpackShooter
             int respawn = Mathf.Max(1, Mathf.CeilToInt(player.RespawnLeft));
             if (respawn == shownRespawn) return;
             shownRespawn = respawn;
-            Fighter killer = player.LastKiller;
-            string cause = killer == null ? "You fell"
-                : killer == player ? "You blew yourself up"
-                : $"Killed by {killer.DisplayName}";
-            deathText.text = $"{cause}\n<size=30>Back in {respawn}</size>";
+            deathText.text = $"{KillMessage.ForVictim(player)}\n<size=30>Back in {respawn}</size>";
         }
     }
 }

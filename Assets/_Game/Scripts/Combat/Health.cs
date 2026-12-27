@@ -10,6 +10,13 @@ namespace JetpackShooter
         /// <summary>The speed this gives the body, if it kills.</summary>
         public Vector3 Push;
         public GameObject Attacker;
+        /// <summary>What did it, for the kill message.</summary>
+        public AttackKind Kind;
+        /// <summary>The gun, for a bullet.</summary>
+        public WeaponDefinition Weapon;
+        /// <summary>The kind, for a grenade.</summary>
+        public GrenadeKind Grenade;
+        public bool Headshot;
     }
 
     public class Health : MonoBehaviour

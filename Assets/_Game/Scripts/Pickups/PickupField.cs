@@ -1,8 +1,20 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
 namespace JetpackShooter
 {
+    /// <summary>One thing that a spawner circle can offer: a gun, or a set of one kind of throwable.</summary>
+    [Serializable]
+    public struct CircleItem
+    {
+        [Tooltip("Leave this empty for throwables.")]
+        public WeaponDefinition weapon;
+        public GrenadeKind throwable;
+
+        public bool IsSameAs(Pickup item) => weapon != null ? item.Gun.Definition == weapon : !item.IsGun && item.Grenades[throwable] > 0;
+    }
+
     /// <summary>
     /// Everything that lies around to be taken. The host's copy decides who gets what, so an item
     /// can never be taken twice, and the others show the same things.
@@ -13,9 +25,10 @@ namespace JetpackShooter
         [SerializeField] PrefabPool pool;
         [SerializeField] Pickup pickupPrefab;
         [SerializeField] SpawnerCircle[] circles;
-        [Tooltip("What the spawner circles offer, each on one circle at a time. An empty entry means grenades.")]
-        [SerializeField] WeaponDefinition[] circleItems;
-        [SerializeField] GrenadeSet circleGrenades = new GrenadeSet(1, 1, 1);
+        [Tooltip("What the spawner circles offer, each on one circle at a time.")]
+        [SerializeField] CircleItem[] circleItems;
+        [Tooltip("How many throwables a circle offers together.")]
+        [SerializeField] int throwablesInSet = 3;
         [SerializeField] float droppedSeconds = 30f;
         [Tooltip("Everyone has these pistols, so one that was replaced does not lie around for long.")]
         [SerializeField] float startingWeaponSeconds = 5f;
@@ -25,7 +38,7 @@ namespace JetpackShooter
         [SerializeField] float scatterSpeed = 1.8f;
 
         readonly List<Pickup> items = new List<Pickup>();
-        readonly List<WeaponDefinition> missing = new List<WeaponDefinition>();
+        readonly List<CircleItem> missing = new List<CircleItem>();
 
         ushort lastId;
 
@@ -62,21 +75,22 @@ namespace JetpackShooter
         public void PlaceMissing(SpawnerCircle circle, float seconds)
         {
             missing.Clear();
-            foreach (WeaponDefinition choice in circleItems)
+            foreach (CircleItem choice in circleItems)
                 if (!IsOffered(choice)) missing.Add(choice);
             // With more circles than kinds of items, some have to appear twice.
             if (missing.Count == 0) missing.AddRange(circleItems);
 
-            WeaponDefinition weapon = missing[Random.Range(0, missing.Count)];
-            Gun gun = weapon != null ? Gun.Full(weapon) : default;
-            Pickup item = Place(++lastId, gun, weapon != null ? default : circleGrenades, circle.transform.position, Quaternion.identity, seconds, circle);
+            CircleItem chosen = missing[UnityEngine.Random.Range(0, missing.Count)];
+            Gun gun = chosen.weapon != null ? Gun.Full(chosen.weapon) : default;
+            GrenadeSet throwables = chosen.weapon != null ? default : GrenadeSet.Of(chosen.throwable, throwablesInSet);
+            Pickup item = Place(++lastId, gun, throwables, circle.transform.position, Quaternion.identity, seconds, circle);
             match.Link.TellPlaced(item);
         }
 
-        bool IsOffered(WeaponDefinition choice)
+        bool IsOffered(CircleItem choice)
         {
             foreach (Pickup item in items)
-                if (item.IsOnCircle && item.Gun.Definition == choice) return true;
+                if (item.IsOnCircle && choice.IsSameAs(item)) return true;
             return false;
         }
 

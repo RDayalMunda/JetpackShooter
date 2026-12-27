@@ -96,7 +96,7 @@ namespace JetpackShooter
             {
                 Vector3 push = direction * (minPush + damage * pushPerDamage);
                 float amount = damage * BodyShape.DamageFactor(hit.Zone);
-                var info = new DamageInfo { Amount = amount, Point = hit.Point, Push = push, Attacker = owner.gameObject };
+                var info = new DamageInfo { Amount = amount, Point = hit.Point, Push = push, Attacker = owner.gameObject, Headshot = hit.Zone == BodyZone.Head };
                 owner.Match.Strike(shooter, hit.Victim.Health, info, AttackKind.Bullet, weapon);
             }
             else if (hit.Wall.TryGetComponent(out Mine mine))

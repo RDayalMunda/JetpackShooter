@@ -56,6 +56,8 @@ namespace JetpackShooter
         public int Deaths { get; set; }
         public float RespawnLeft { get; set; }
         public Fighter LastKiller { get; private set; }
+        /// <summary>The hit that ended the last life.</summary>
+        public DamageInfo LastDamage { get; private set; }
         /// <summary>The body left by the last death, or null after a fall and while alive.</summary>
         public Ragdoll Body { get; private set; }
         /// <summary>In the arena and able to be shot at.</summary>
@@ -71,6 +73,8 @@ namespace JetpackShooter
         public Vector3 ChestPosition => motor.State.Position + Vector3.up * (motor.State.Height * 0.65f);
 
         public bool IsEnemyOf(Fighter other) => other != this && (Team == 0 || Team != other.Team);
+
+        public Collider Hitbox => hitbox;
 
         public Vector3 ClosestPoint(Vector3 point) => hitbox.ClosestPoint(point);
 
@@ -220,6 +224,7 @@ namespace JetpackShooter
             // Someone who falls out of the arena is already far below it.
             if (damage.Attacker != null) LeaveBody(damage.Push);
             LastKiller = damage.Attacker != null ? damage.Attacker.GetComponent<Fighter>() : null;
+            LastDamage = damage;
             Leave();
             Died?.Invoke(this, LastKiller);
         }

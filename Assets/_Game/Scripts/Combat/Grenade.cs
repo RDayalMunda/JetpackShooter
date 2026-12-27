@@ -19,6 +19,8 @@ namespace JetpackShooter
 
         [Header("Not for flash grenades")]
         [SerializeField] float radius = 6f;
+        [Tooltip("Up to this distance it does its full damage.")]
+        [SerializeField] float fullDamageDistance;
         [SerializeField] float maxDamage = 130f;
         [Tooltip("The speed it gives the body of someone it kills at close range.")]
         [SerializeField] float maxPush = 9f;
@@ -114,29 +116,35 @@ namespace JetpackShooter
             Owner.Combat.Explode(kind, Number, center);
         }
 
+        /// <summary>False when something between them takes the blast.</summary>
+        protected virtual bool Reaches(Fighter fighter)
+        {
+            Collider target = fighter.Hitbox;
+            return !Physics.Linecast(BlastCenter, target.bounds.center, out RaycastHit wall, Layers.Solid, QueryTriggerInteraction.Ignore)
+                || wall.collider == target || wall.collider == ownCollider;
+        }
+
         void HurtEveryoneNear(Vector3 center)
         {
-            Vector3 from = BlastCenter;
             int count = Physics.OverlapSphereNonAlloc(center, radius, hits, Layers.Solid, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
-                if (!hits[i].TryGetComponent(out Health health)) continue;
+                if (!hits[i].TryGetComponent(out Fighter fighter)) continue;
 
                 Vector3 point = hits[i].bounds.center;
-                bool blocked = Physics.Linecast(from, point, out RaycastHit wall, Layers.Solid, QueryTriggerInteraction.Ignore)
-                    && wall.collider != hits[i] && wall.collider != ownCollider;
-                if (blocked) continue;
+                if (!Reaches(fighter)) continue;
 
                 float distance = Vector3.Distance(center, hits[i].ClosestPoint(center));
-                float strength = Mathf.Clamp01(1f - distance / radius);
+                float strength = Mathf.InverseLerp(radius, fullDamageDistance, distance);
                 var info = new DamageInfo
                 {
                     Amount = maxDamage * strength,
                     Point = point,
                     Push = ((point - center).normalized + Vector3.up * 0.5f) * (maxPush * strength),
-                    Attacker = Owner.gameObject
+                    Attacker = Owner.gameObject,
+                    Grenade = kind
                 };
-                Owner.Combat.Match.Strike(Owner, health, info, AttackKind.Grenade);
+                Owner.Combat.Match.Strike(Owner, fighter.Health, info, AttackKind.Grenade);
             }
         }
     }

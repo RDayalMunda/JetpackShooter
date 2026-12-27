@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace JetpackShooter
@@ -14,7 +15,10 @@ namespace JetpackShooter
 
         [Tooltip("Turns slowly while floating. The gun's model is put in here.")]
         [SerializeField] Transform display;
-        [SerializeField] GameObject fragModel, flashModel, mineModel;
+        [Tooltip("As many of each kind as can be seen at once.")]
+        [SerializeField] GameObject[] fragModels, flashModels, mineModels;
+        [Tooltip("How far they are from the middle, when there is more than one.")]
+        [SerializeField] float grenadeSpacing = 0.24f;
         [Tooltip("The shape that hits the floor.")]
         [SerializeField] BoxCollider shape;
         [SerializeField] Vector3 grenadeSize = new Vector3(0.55f, 0.24f, 0.24f);
@@ -52,6 +56,7 @@ namespace JetpackShooter
             field = owner;
             gun = newGun;
             ShowGrenades(grenades);
+            ArrangeGrenades();
             secondsLeft = seconds;
             Circle = circle;
 
@@ -96,9 +101,36 @@ namespace JetpackShooter
         void ShowGrenades(GrenadeSet grenades)
         {
             Grenades = grenades;
-            fragModel.SetActive(grenades.Frags > 0);
-            flashModel.SetActive(grenades.Flashes > 0);
-            mineModel.SetActive(grenades.Mines > 0);
+            ShowFirst(fragModels, grenades.Frags);
+            ShowFirst(flashModels, grenades.Flashes);
+            ShowFirst(mineModels, grenades.Mines);
+        }
+
+        static void ShowFirst(GameObject[] models, int count)
+        {
+            for (int i = 0; i < models.Length; i++) models[i].SetActive(i < count);
+        }
+
+        /// <summary>Puts everything that is there now in a ring. What is left later stays in its place.</summary>
+        void ArrangeGrenades()
+        {
+            int total = Visible(fragModels) + Visible(flashModels) + Visible(mineModels), next = 0;
+            Arrange(fragModels, total, ref next);
+            Arrange(flashModels, total, ref next);
+            Arrange(mineModels, total, ref next);
+        }
+
+        static int Visible(GameObject[] models) => Array.FindAll(models, model => model.activeSelf).Length;
+
+        void Arrange(GameObject[] models, int total, ref int next)
+        {
+            foreach (GameObject model in models)
+            {
+                if (!model.activeSelf) continue;
+                Vector3 outwards = Quaternion.Euler(0f, 360f * next++ / total, 0f) * Vector3.forward;
+                float distance = total == 1 ? 0f : total <= 3 ? grenadeSpacing : grenadeSpacing * 1.5f;
+                model.transform.localPosition = outwards * distance;
+            }
         }
 
         void SetFalling(bool falling)

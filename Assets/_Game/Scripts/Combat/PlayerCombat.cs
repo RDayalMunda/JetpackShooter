@@ -37,11 +37,9 @@ namespace JetpackShooter
         [SerializeField] Mine minePrefab;
         [SerializeField] Grenade launchedPrefab;
         [Tooltip("What a new life begins with.")]
-        [SerializeField] GrenadeSet firstGrenades = new GrenadeSet(2, 1, 1);
+        [SerializeField] GrenadeSet firstGrenades = new GrenadeSet(2, 1, 0);
         [Tooltip("All kinds together.")]
         [SerializeField] int maxGrenades = 6;
-        [Tooltip("Placing one more removes the oldest.")]
-        [SerializeField] int maxPlacedMines = 2;
         [SerializeField] float throwSpeed = 16f;
         [SerializeField] float secondsBetweenThrows = 0.6f;
 
@@ -378,7 +376,7 @@ namespace JetpackShooter
         {
             GrenadeKind kind = SelectedGrenade;
             if (Grenades[kind] <= 0 || throwCooldown > 0f) return;
-            Grenades -= GrenadeSet.One(kind);
+            Grenades -= GrenadeSet.Of(kind, 1);
             SkipMissingGrenade();
             throwCooldown = secondsBetweenThrows;
 
@@ -392,8 +390,8 @@ namespace JetpackShooter
         void Toss(GrenadeKind kind, Vector3 from, Vector3 velocity)
         {
             // A mine can lie around until the numbers start over, and keeps its own.
-            do throwCount++;
-            while (FindFlying(throwCount) != null);
+            for (int tries = 0; tries <= byte.MaxValue; tries++)
+                if (FindFlying(++throwCount) == null) break;
             Throw(kind, throwCount, from, velocity);
             Match.ReportThrow(fighter, kind, throwCount, from, velocity);
         }
@@ -411,7 +409,6 @@ namespace JetpackShooter
         /// <summary>The number tells this character's grenades apart when one of them explodes.</summary>
         public Grenade Throw(GrenadeKind kind, byte number, Vector3 from, Vector3 velocity)
         {
-            if (kind == GrenadeKind.Mine) MakeRoomForMine();
             Quaternion aim = velocity != Vector3.zero ? Quaternion.LookRotation(velocity) : Quaternion.identity;
             var grenade = pool.Get(PrefabOf(kind).gameObject, from, aim).GetComponent<Grenade>();
             flying.Add(grenade);
@@ -419,12 +416,6 @@ namespace JetpackShooter
             if (kind == GrenadeKind.Launched) ShowFired(from, aim, true);
             else Attacked?.Invoke();
             return grenade;
-        }
-
-        /// <summary>Every device counts the same throws, so the same mine disappears everywhere.</summary>
-        void MakeRoomForMine()
-        {
-            if (flying.FindAll(grenade => grenade is Mine).Count >= maxPlacedMines) flying.Find(grenade => grenade is Mine).Vanish();
         }
 
         /// <summary>Shows a mine that was placed before this device came in.</summary>

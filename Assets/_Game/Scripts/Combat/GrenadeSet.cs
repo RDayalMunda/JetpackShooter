@@ -45,8 +45,8 @@ namespace JetpackShooter
             return new GrenadeSet(frags, flashes, Mathf.Clamp(room - frags - flashes, 0, Mines));
         }
 
-        public static GrenadeSet One(GrenadeKind kind) =>
-            new GrenadeSet(kind == GrenadeKind.Frag ? 1 : 0, kind == GrenadeKind.Flash ? 1 : 0, kind == GrenadeKind.Mine ? 1 : 0);
+        public static GrenadeSet Of(GrenadeKind kind, int count) =>
+            new GrenadeSet(kind == GrenadeKind.Frag ? count : 0, kind == GrenadeKind.Flash ? count : 0, kind == GrenadeKind.Mine ? count : 0);
 
         public static GrenadeSet operator +(GrenadeSet a, GrenadeSet b) => new GrenadeSet(a.Frags + b.Frags, a.Flashes + b.Flashes, a.Mines + b.Mines);
         public static GrenadeSet operator -(GrenadeSet a, GrenadeSet b) => new GrenadeSet(a.Frags - b.Frags, a.Flashes - b.Flashes, a.Mines - b.Mines);

@@ -3,8 +3,8 @@ using UnityEngine;
 namespace JetpackShooter
 {
     /// <summary>
-    /// Sticks to the first surface it meets and goes off when an enemy of its owner comes near.
-    /// Any bullet sets it off too. It lies there until then, even after its owner has died.
+    /// Sticks to the first surface it meets. Once armed, it goes off when anyone comes near, even
+    /// its owner. Any bullet sets it off too. It lies there until then, even after its owner has died.
     /// </summary>
     public class Mine : Grenade
     {
@@ -12,13 +12,13 @@ namespace JetpackShooter
 
         [Header("Mine")]
         [Tooltip("Seconds on the surface before it notices anyone.")]
-        [SerializeField] float armSeconds = 1f;
+        [SerializeField] float armSeconds = 3f;
         [SerializeField] float triggerDistance = 2f;
         [Tooltip("How far its middle is from the surface.")]
         [SerializeField] float stickHeight = 0.05f;
-        [Tooltip("On while it arms, then blinking.")]
+        [Tooltip("Blinks slowly while it arms, then fast.")]
         [SerializeField] GameObject lamp;
-        [SerializeField] float blinkSeconds = 0.8f, litSeconds = 0.15f;
+        [SerializeField] float armingBlinkSeconds = 1f, armedBlinkSeconds = 0.25f;
 
         float stuckFor;
 
@@ -62,7 +62,8 @@ namespace JetpackShooter
             }
 
             stuckFor += Time.deltaTime;
-            lamp.SetActive(!IsArmed || Mathf.Repeat(stuckFor - armSeconds, blinkSeconds) < litSeconds);
+            float blink = IsArmed ? armedBlinkSeconds : armingBlinkSeconds;
+            lamp.SetActive(Mathf.Repeat(stuckFor, blink) < blink * 0.5f);
             if (IsArmed && Decides && NoticesSomeone()) Explode();
         }
 
@@ -72,11 +73,14 @@ namespace JetpackShooter
             if (!match.IsPlaying) return false;
             foreach (Fighter fighter in match.Fighters)
             {
-                if (!fighter.IsInPlay || fighter.IsProtected || !Owner.IsEnemyOf(fighter)) continue;
-                if (Vector3.Distance(transform.position, fighter.ClosestPoint(transform.position)) > triggerDistance) continue;
-                if (!Physics.Linecast(BlastCenter, fighter.ChestPosition, Layers.Walls, QueryTriggerInteraction.Ignore)) return true;
+                if (!fighter.IsInPlay || fighter.IsProtected) continue;
+                if (Vector3.Distance(transform.position, fighter.ClosestPoint(transform.position)) <= triggerDistance && Reaches(fighter)) return true;
             }
             return false;
         }
+
+        /// <summary>Only walls protect from it, not other fighters. Whoever sets it off is always reached.</summary>
+        protected override bool Reaches(Fighter fighter) =>
+            !Physics.Linecast(BlastCenter, fighter.ChestPosition, Layers.Walls, QueryTriggerInteraction.Ignore);
     }
 }

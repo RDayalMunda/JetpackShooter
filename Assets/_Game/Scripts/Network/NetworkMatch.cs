@@ -280,16 +280,30 @@ namespace JetpackShooter
 
         public void TellHurt(Fighter victim, Fighter attacker, in DamageInfo damage)
         {
-            if (HasAudience) HurtRpc(victim.Id, attacker != null ? attacker.Id : Nobody, victim.Health.Current, damage.Amount, damage.Point, damage.Push, audience);
+            if (HasAudience) HurtRpc(victim.Id, attacker != null ? attacker.Id : Nobody, victim.Health.Current, damage.Amount, damage.Point, damage.Push, Pack(damage), audience);
         }
 
         [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
-        void HurtRpc(byte victimId, byte attackerId, float healthLeft, float amount, Vector3 point, Vector3 push, RpcParams target)
+        void HurtRpc(byte victimId, byte attackerId, float healthLeft, float amount, Vector3 point, Vector3 push, PackedCause cause, RpcParams target)
         {
             if (!TryFind(victimId, out Fighter victim) || !victim.IsInPlay) return;
             Fighter attacker = match.Find(attackerId);
             var damage = new DamageInfo { Amount = amount, Point = point, Push = push, Attacker = attacker != null ? attacker.gameObject : null };
+            Unpack(cause, ref damage);
             victim.Health.Apply(damage, healthLeft);
+        }
+
+        PackedCause Pack(in DamageInfo damage) => new PackedCause
+        {
+            Kind = damage.Kind, Grenade = damage.Grenade, Weapon = catalog.NumberOf(damage.Weapon), Headshot = (byte)(damage.Headshot ? 1 : 0)
+        };
+
+        void Unpack(in PackedCause cause, ref DamageInfo damage)
+        {
+            damage.Kind = cause.Kind;
+            damage.Grenade = cause.Grenade;
+            damage.Weapon = catalog.Find(cause.Weapon);
+            damage.Headshot = cause.Headshot != 0;
         }
 
         public void TellFinished(float secondsToShow)
@@ -349,13 +363,12 @@ namespace JetpackShooter
             });
         }
 
-        public void AskToStrike(Fighter victim, in DamageInfo damage, AttackKind kind, WeaponDefinition weapon)
+        public void AskToStrike(Fighter victim, in DamageInfo damage)
         {
             if (!CanAsk) return;
             StrikeRpc(new StrikeClaim
             {
-                Victim = victim.Id, Kind = kind, Weapon = catalog.NumberOf(weapon),
-                Damage = damage.Amount, Point = damage.Point, Push = damage.Push
+                Victim = victim.Id, Damage = damage.Amount, Point = damage.Point, Push = damage.Push, Cause = Pack(damage)
             });
         }
 
@@ -367,9 +380,9 @@ namespace JetpackShooter
             if (victim == null || !victim.IsInPlay) return;
 
             float amount = claim.Damage;
-            if (claim.Kind == AttackKind.Bullet)
+            if (claim.Cause.Kind == AttackKind.Bullet)
             {
-                WeaponDefinition weapon = catalog.Find(claim.Weapon);
+                WeaponDefinition weapon = catalog.Find(claim.Cause.Weapon);
                 if (weapon == null) return;
                 amount = Mathf.Min(amount, weapon.damage * BodyShape.HeadDamage);
             }
@@ -378,9 +391,11 @@ namespace JetpackShooter
                 // The dead cannot reach anyone, although their bullets can.
                 bool close = Vector3.Distance(attacker.transform.position, victim.transform.position) < MaxCloseDistance;
                 if (!attacker.IsInPlay || !close) return;
-                if (claim.Kind == AttackKind.Execute) amount = victim.Health.Current;
+                if (claim.Cause.Kind == AttackKind.Execute) amount = victim.Health.Current;
             }
-            victim.Health.TakeDamage(new DamageInfo { Amount = amount, Point = claim.Point, Push = claim.Push, Attacker = attacker.gameObject });
+            var damage = new DamageInfo { Amount = amount, Point = claim.Point, Push = claim.Push, Attacker = attacker.gameObject };
+            Unpack(claim.Cause, ref damage);
+            victim.Health.TakeDamage(damage);
         }
 
         public void AskToFall(Fighter fighter)

@@ -1,22 +1,24 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace JetpackShooter
 {
     /// <summary>
-    /// The slow bubble of the jet blocker. It does not hurt, but empties the jetpack of the first
-    /// fighter it touches. Like a bullet, it flies on every device, and the shooter's own device
-    /// reports whom it met.
+    /// The slow bubble of the jet blocker. It does not hurt, but empties the jetpack of everyone it
+    /// touches, and passes through them and through walls. Like a bullet, it flies on every device,
+    /// and the shooter's own device reports whom it met.
     /// </summary>
     public class JetBubble : MonoBehaviour
     {
-        // Smaller than the bubble, so that it slips past corners and along floors.
-        const float WallRadius = 0.12f;
         const float PopSeconds = 0.12f;
+        const float StartSize = 0.2f;
 
-        [SerializeField] float radius = 0.4f;
-        [SerializeField] float lifetime = 6f;
-        [SerializeField] float growSeconds = 0.25f;
+        [SerializeField] float radius = 0.8f;
+        [SerializeField] float lifetime = 5f;
+        [SerializeField] float growSeconds = 0.35f;
 
+        /// <summary>Whoever stays inside is affected once, and again after leaving it.</summary>
+        readonly List<Fighter> inside = new List<Fighter>();
         PlayerCombat owner;
         Fighter shooter;
         PrefabPool pool;
@@ -32,7 +34,9 @@ namespace JetpackShooter
             pool = prefabPool;
             speed = metersPerSecond;
             age = popLeft = 0f;
-            transform.localScale = fullSize * 0.3f;
+            inside.Clear();
+            inside.Add(shooter); // it comes out of their gun, which must not count
+            transform.localScale = fullSize * StartSize;
         }
 
         void Update()
@@ -41,30 +45,31 @@ namespace JetpackShooter
             if (popLeft > 0f)
             {
                 popLeft -= dt;
-                transform.localScale = fullSize * Mathf.Lerp(1.5f, 1f, popLeft / PopSeconds);
+                transform.localScale = fullSize * Mathf.Lerp(1.3f, 1f, popLeft / PopSeconds);
                 if (popLeft <= 0f) pool.Release(gameObject);
                 return;
             }
 
             age += dt;
-            float wobble = 1f + 0.05f * Mathf.Sin(age * 9f);
-            transform.localScale = fullSize * (Mathf.Lerp(0.3f, 1f, age / growSeconds) * wobble);
-
-            Vector3 from = transform.position;
-            float step = speed * dt;
-            bool wall = Physics.SphereCast(from, WallRadius, transform.forward, out RaycastHit hit, step, Layers.Walls, QueryTriggerInteraction.Ignore);
-            Vector3 to = from + transform.forward * (wall ? hit.distance : step);
-            if (Sight.Touch(from, to, radius, shooter, out Fighter victim, out Vector3 at))
-            {
-                transform.position = at;
-                owner.Match.BlockJet(shooter, victim);
-                Pop();
-                return;
-            }
-            transform.position = to;
-            if (wall || age >= lifetime) Pop();
+            float grown = Mathf.Lerp(StartSize, 1f, age / growSeconds);
+            transform.localScale = fullSize * (grown * (1f + 0.05f * Mathf.Sin(age * 9f)));
+            transform.position += transform.forward * (speed * dt);
+            Touch(radius * grown);
+            if (age >= lifetime) popLeft = PopSeconds;
         }
 
-        void Pop() => popLeft = PopSeconds;
+        void Touch(float reach)
+        {
+            foreach (Fighter fighter in owner.Match.Fighters)
+            {
+                bool touches = fighter.IsInPlay && Vector3.Distance(transform.position, fighter.ClosestPoint(transform.position)) < reach;
+                if (!touches) inside.Remove(fighter);
+                else if (!inside.Contains(fighter))
+                {
+                    inside.Add(fighter);
+                    owner.Match.BlockJet(shooter, fighter);
+                }
+            }
+        }
     }
 }

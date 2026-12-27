@@ -159,7 +159,7 @@ namespace JetpackShooter
         /// <summary>A dash sets the speed by itself. Nothing adds to it, and nothing of it is left afterwards.</summary>
         void Dash(in PlayerCommand command, float dt)
         {
-            state.JetpackActive = false;
+            state.JetpackActive = state.JetSputters = false;
             state.RefuelDelay = refuelDelay;
             state.Velocity = state.DashVelocity;
             // Follows the ground down a ramp.
@@ -215,6 +215,7 @@ namespace JetpackShooter
             // Starting needs a little fuel, so an empty tank does not flicker on and off.
             bool canFire = state.JetpackActive ? state.Fuel > 0f : state.Fuel >= maxFuel * 0.1f;
             state.JetpackActive = !state.Grounded && jump && state.JetpackDelay <= 0f && canFire;
+            state.JetSputters = !state.Grounded && jump && state.JetpackDelay <= 0f && state.JetBlockLeft > 0f;
 
             if (state.JetpackActive)
             {

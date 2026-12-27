@@ -26,5 +26,7 @@ namespace JetpackShooter
         public bool Crouching;
         public bool JumpHeld;
         public bool JetpackActive;
+        /// <summary>Trying to fly while the jetpack is blocked, which only makes sparks.</summary>
+        public bool JetSputters;
     }
 }

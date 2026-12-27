@@ -101,14 +101,15 @@ MonoBehaviour:
   explodesOnTouch: 1
   explosionPrefab: {fileID: 4964651997729223154, guid: 92c582c33437ead41ad60b4617cc4eab, type: 3}
   radius: 5
+  fullDamageDistance: 2
   maxDamage: 130
   maxPush: 9
-  armSeconds: 1
+  armSeconds: 3
   triggerDistance: 2
   stickHeight: 0.05
   lamp: {fileID: 9138379568038440157}
-  blinkSeconds: 0.8
-  litSeconds: 0.15
+  armingBlinkSeconds: 1
+  armedBlinkSeconds: 0.25
 --- !u!1 &2265952705771422832
 GameObject:
   m_ObjectHideFlags: 0

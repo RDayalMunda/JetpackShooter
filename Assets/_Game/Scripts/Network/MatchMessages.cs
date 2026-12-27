@@ -22,7 +22,7 @@ namespace JetpackShooter
     public struct Motion : INetworkSerializable
     {
         [Flags]
-        enum Flags : byte { Grounded = 1, Crouching = 2, Jetpack = 4, Dash = 8 }
+        enum Flags : byte { Grounded = 1, Crouching = 2, Jetpack = 4, Dash = 8, JetBlocked = 16, JetSputters = 32 }
 
         public float Time;
         public Vector3 Position;
@@ -44,7 +44,8 @@ namespace JetpackShooter
             pitch = PackAngle(state.Pitch);
             height = (byte)Mathf.RoundToInt(state.Height * 100f);
             flags = (state.Grounded ? Flags.Grounded : 0) | (state.Crouching ? Flags.Crouching : 0)
-                | (state.JetpackActive ? Flags.Jetpack : 0) | (state.DashLeft > 0f ? Flags.Dash : 0);
+                | (state.JetpackActive ? Flags.Jetpack : 0) | (state.DashLeft > 0f ? Flags.Dash : 0)
+                | (state.JetBlockLeft > 0f ? Flags.JetBlocked : 0) | (state.JetSputters ? Flags.JetSputters : 0);
         }
 
         public PlayerState ToState() => new PlayerState
@@ -57,8 +58,10 @@ namespace JetpackShooter
             Grounded = (flags & Flags.Grounded) != 0,
             Crouching = (flags & Flags.Crouching) != 0,
             JetpackActive = (flags & Flags.Jetpack) != 0,
-            // Others only need to know that a dash is going on, not how much of it is left.
-            DashLeft = (flags & Flags.Dash) != 0 ? PlayerController.TickInterval : 0f
+            JetSputters = (flags & Flags.JetSputters) != 0,
+            // Others only need to know that these are going on, not how much is left.
+            DashLeft = (flags & Flags.Dash) != 0 ? PlayerController.TickInterval : 0f,
+            JetBlockLeft = (flags & Flags.JetBlocked) != 0 ? PlayerController.TickInterval : 0f
         };
 
         static ushort PackAngle(float angle) => (ushort)(Mathf.RoundToInt(Mathf.Repeat(angle, 360f) / 360f * 65536f) & 0xFFFF);
@@ -152,8 +155,16 @@ namespace JetpackShooter
     {
         public Vector3 Point, Push;
         public float Damage;
-        public byte Victim, Weapon;
+        public byte Victim;
+        public PackedCause Cause;
+    }
+
+    /// <summary>What someone was hit with.</summary>
+    public struct PackedCause : INetworkSerializeByMemcpy
+    {
         public AttackKind Kind;
+        public GrenadeKind Grenade;
+        public byte Weapon, Headshot;
     }
 
     /// <summary>Something the host gives a guest to carry.</summary>
