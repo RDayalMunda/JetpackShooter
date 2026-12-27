@@ -16,6 +16,8 @@ namespace JetpackShooter
         /// <summary>Dash straight up.</summary>
         public bool DashUp;
         public bool Fire;
+        /// <summary>Holding fire also repeats guns that normally fire once for each press.</summary>
+        public bool RepeatFire;
         public bool Reload;
         public bool ThrowGrenade;
         /// <summary>Choose the other kind of grenade, before throwing.</summary>

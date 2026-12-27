@@ -17,6 +17,8 @@ namespace JetpackShooter
 
         // Two presses of jump this close together are a dash. Slower ones are a jump, then the jetpack.
         const float DoublePressSeconds = 0.25f;
+        // A stick has to travel further than a key.
+        const float DoubleFlickSeconds = 0.4f;
 
         InputActionMap map;
         InputAction move, look, jump, dash, crouch, fire, aim, reload, grenade, switchGrenade, interact, slot1, slot2;
@@ -26,6 +28,11 @@ namespace JetpackShooter
         int selectedSlot;
         float mouseLook, touchLook;
         float lastJumpPress = float.NegativeInfinity;
+        readonly DoubleTap doubleTap = new DoubleTap();
+        readonly GyroscopeLook gyroscope = new GyroscopeLook();
+        bool dashOnDoubleTap, holdToFire;
+        /// <summary>Where a double tap dashes to. Without one, a dash follows the movement.</summary>
+        Vector2? dashDirection;
 
         public float Yaw { get; set; }
         public float Pitch { get; set; }
@@ -43,6 +50,7 @@ namespace JetpackShooter
             {
                 blocked = value;
                 ForgetPresses();
+                doubleTap.Forget();
                 ignoreFireUntilReleased = true; // the click that closes a menu must not fire
                 UpdateCursorLock();
             }
@@ -80,17 +88,21 @@ namespace JetpackShooter
             ControlSettings.LoadKeys(actions);
             mouseLook = mouseSensitivity * ControlSettings.MouseLook;
             touchLook = touchSensitivity * ControlSettings.TouchLook;
+            dashOnDoubleTap = GameOptions.DoubleTapDash;
+            holdToFire = GameOptions.HoldToFire;
         }
 
         void OnEnable()
         {
             map.Enable();
+            gyroscope.SwitchOn();
             UpdateCursorLock();
         }
 
         void OnDisable()
         {
             map.Disable();
+            gyroscope.SwitchOff();
             SetCursorLocked(false);
         }
 
@@ -114,6 +126,7 @@ namespace JetpackShooter
 
             if (jump.WasPressedThisFrame()) PressJump();
             dashTapped |= dash.WasPressedThisFrame();
+            if (dashOnDoubleTap) ReadDoubleTap();
             fireTapped |= fire.WasPressedThisFrame() && CanFireWithDevice;
             reloadTapped |= reload.WasPressedThisFrame();
             grenadeTapped |= grenade.WasPressedThisFrame();
@@ -121,6 +134,17 @@ namespace JetpackShooter
             interactTapped |= interact.WasPressedThisFrame();
             if (slot1.WasPressedThisFrame()) selectedSlot = 1;
             if (slot2.WasPressedThisFrame()) selectedSlot = 2;
+        }
+
+        void ReadDoubleTap()
+        {
+            Vector2 wanted = MoveInput;
+            bool usingStick = (usingTouch && touch.Move != Vector2.zero) || move.activeControl?.device is Gamepad;
+            float seconds = usingStick ? DoubleFlickSeconds : DoublePressSeconds;
+            if (!doubleTap.Update(wanted, Time.unscaledTime, seconds, out Vector2 direction)) return;
+            dashTapped = true;
+            // A stick can point anywhere. Among keys, only the one that was tapped counts.
+            dashDirection = usingStick ? wanted : direction;
         }
 
         void ReadTouchButtons()
@@ -156,8 +180,11 @@ namespace JetpackShooter
         // On a touchscreen, a finger is also a pointer, so pointer clicks must not fire there.
         bool CanFireWithDevice => !ignoreFireUntilReleased && !(usingTouch && fire.activeControl?.device is Pointer);
 
+        Vector2 MoveInput => usingTouch && touch.Move != Vector2.zero ? touch.Move : move.ReadValue<Vector2>();
+
         void ReadLook()
         {
+            Turn(gyroscope.Read(Time.unscaledDeltaTime));
             if (usingTouch)
             {
                 Turn(touch.ConsumeLook() * touchLook);
@@ -183,7 +210,7 @@ namespace JetpackShooter
 
             var command = new PlayerCommand
             {
-                Move = usingTouch && touch.Move != Vector2.zero ? touch.Move : move.ReadValue<Vector2>(),
+                Move = dashDirection ?? MoveInput,
                 Yaw = Yaw,
                 Pitch = Pitch,
                 Jump = jump.IsPressed() || jumpTapped || (usingTouch && touch.JumpHeld),
@@ -191,6 +218,7 @@ namespace JetpackShooter
                 DashUp = dashUpTapped,
                 Crouch = crouch.IsPressed() || (usingTouch && touch.Crouching),
                 Fire = (fire.IsPressed() && CanFireWithDevice) || fireTapped || (usingTouch && touch.FireHeld),
+                RepeatFire = holdToFire,
                 Reload = reloadTapped,
                 ThrowGrenade = grenadeTapped,
                 SwitchGrenade = switchGrenadeTapped,
@@ -210,6 +238,7 @@ namespace JetpackShooter
             Yaw = yaw;
             Pitch = 0f;
             ForgetPresses();
+            doubleTap.Forget();
             touch.StopAiming();
         }
 
@@ -217,6 +246,7 @@ namespace JetpackShooter
         {
             jumpTapped = dashTapped = dashUpTapped = fireTapped = reloadTapped = grenadeTapped = switchGrenadeTapped = interactTapped = swapTapped = false;
             selectedSlot = 0;
+            dashDirection = null;
         }
 
         void UpdateCursorLock() => SetCursorLocked(!usingTouch && !blocked);

@@ -9,10 +9,11 @@ namespace JetpackShooter
     {
         [SerializeField] Room room;
         [SerializeField] NetworkSession session;
-        [SerializeField] GameObject homePanel, localGamePanel, joinPanel, lobbyPanel;
+        [SerializeField] GameObject homePanel, localGamePanel, joinPanel, lobbyPanel, settingsPanel, gameOptionsPanel;
         [SerializeField] ControlsScreen controls;
         [SerializeField] InputField nameField;
-        [SerializeField] Button localGameButton, controlsButton, exitButton, hostButton, joinButton, backButton, joinBackButton, controlsBackButton;
+        [SerializeField] Button localGameButton, settingsButton, exitButton, hostButton, joinButton, backButton, joinBackButton;
+        [SerializeField] Button controlsButton, gameOptionsButton, settingsBackButton, controlsBackButton, gameOptionsBackButton;
         [Tooltip("Why the last room ended, or could not be opened.")]
         [SerializeField] Text homeNotice, localGameNotice;
 
@@ -22,7 +23,11 @@ namespace JetpackShooter
             nameField.onEndEdit.AddListener(SaveName);
             localGameButton.onClick.AddListener(() => Open(localGamePanel));
             controlsButton.onClick.AddListener(() => Open(controls.gameObject));
-            controlsBackButton.onClick.AddListener(() => Open(homePanel));
+            controlsBackButton.onClick.AddListener(() => Open(settingsPanel));
+            settingsButton.onClick.AddListener(() => Open(settingsPanel));
+            settingsBackButton.onClick.AddListener(() => Open(homePanel));
+            gameOptionsButton.onClick.AddListener(() => Open(gameOptionsPanel));
+            gameOptionsBackButton.onClick.AddListener(() => Open(settingsPanel));
             exitButton.onClick.AddListener(Exit);
             hostButton.onClick.AddListener(() => session.Host(PlayerProfile.Name));
             joinButton.onClick.AddListener(() => Open(joinPanel));
@@ -52,9 +57,10 @@ namespace JetpackShooter
             if (joinPanel.activeSelf) LeaveJoin();
             else if (controls.gameObject.activeSelf)
             {
-                if (!controls.GoBack()) Open(homePanel);
+                if (!controls.GoBack()) Open(settingsPanel);
             }
-            else if (localGamePanel.activeSelf) Open(homePanel);
+            else if (gameOptionsPanel.activeSelf) Open(settingsPanel);
+            else if (localGamePanel.activeSelf || settingsPanel.activeSelf) Open(homePanel);
         }
 
         void SaveName(string typed)
@@ -66,8 +72,12 @@ namespace JetpackShooter
         void OnRoomChanged()
         {
             if (room.State != RoomState.Closed) Show(lobbyPanel);
-            else if (lobbyPanel.activeSelf || !(localGamePanel.activeSelf || joinPanel.activeSelf || controls.gameObject.activeSelf)) Show(homePanel);
+            else if (lobbyPanel.activeSelf || !IsBeforeLobby) Show(homePanel);
         }
+
+        /// <summary>One of the screens that a player can be on without a room, besides the first one.</summary>
+        bool IsBeforeLobby => localGamePanel.activeSelf || joinPanel.activeSelf || settingsPanel.activeSelf
+            || gameOptionsPanel.activeSelf || controls.gameObject.activeSelf;
 
         void ShowNotice()
         {
@@ -93,6 +103,8 @@ namespace JetpackShooter
             localGamePanel.SetActive(panel == localGamePanel);
             joinPanel.SetActive(panel == joinPanel);
             lobbyPanel.SetActive(panel == lobbyPanel);
+            settingsPanel.SetActive(panel == settingsPanel);
+            gameOptionsPanel.SetActive(panel == gameOptionsPanel);
             controls.gameObject.SetActive(panel == controls.gameObject);
         }
 

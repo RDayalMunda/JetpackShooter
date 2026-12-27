@@ -272,7 +272,7 @@ namespace JetpackShooter
 
             if (firePressed && IsOutOfAmmo) TryMelee();
             else if (weapon.chargeSeconds > 0f) UpdateCharge(weapon, firePressed, command.Fire, dt);
-            else if (firePressed || (command.Fire && weapon.automatic)) TryFire(weapon);
+            else if (firePressed || (command.Fire && (weapon.automatic || command.RepeatFire))) TryFire(weapon);
             fireHeld = command.Fire;
         }
 

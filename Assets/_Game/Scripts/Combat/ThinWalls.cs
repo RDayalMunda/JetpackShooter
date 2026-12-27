@@ -4,14 +4,16 @@ using UnityEngine;
 namespace JetpackShooter
 {
     /// <summary>
-    /// The walls that bullets go through. They all have a striped material in the arena, and the
-    /// side or the angle they are hit from makes no difference, so a player can trust the stripes.
+    /// The walls that bullets go through, as long as the way through is not too long. That stops
+    /// shots along a wall. In the arena their large sides have stripes, and their narrow edges do not.
     /// </summary>
     [NoAutoStaticsCleanup]
     public static class ThinWalls
     {
         /// <summary>How many a bullet goes through. Walls that touch each other count as one.</summary>
         public const int MaxPerBullet = 3;
+        /// <summary>The longest way through a wall, compared to its thickness. 2 allows up to 60 degrees away from straight.</summary>
+        const float MaxWayThrough = 2f;
         // The floor and the outer walls are 1 meter thick.
         const float MaxThickness = 0.95f;
         const int MaxTouching = 4;
@@ -25,10 +27,13 @@ namespace JetpackShooter
             Collider wall = hit.Wall;
             for (int i = 0; i < MaxTouching; i++)
             {
-                if (!IsThin(wall)) return false;
+                float thickness = ThicknessOf(wall);
+                if (thickness > MaxThickness) return false;
                 // Looks back from a point that is surely behind the wall.
                 float beyond = wall.bounds.size.magnitude + 1f;
                 if (!wall.Raycast(new Ray(exit + direction * beyond, -direction), out RaycastHit far, beyond)) return false;
+                bool isMine = wall.gameObject.layer == Layers.Mines;
+                if (!isMine && beyond - far.distance > thickness * MaxWayThrough + 0.02f) return false;
                 exit = far.point + direction * 0.01f;
                 wall = FindWallAt(exit, wall);
                 if (wall == null) return true;
@@ -45,13 +50,13 @@ namespace JetpackShooter
             return null;
         }
 
-        /// <summary>Only the thinnest side counts. Mines are not walls, but do not stop a bullet either.</summary>
-        static bool IsThin(Collider wall)
+        /// <summary>The thinnest side. Mines are not walls, but do not stop a bullet either.</summary>
+        static float ThicknessOf(Collider wall)
         {
-            if (wall.gameObject.layer == Layers.Mines) return true;
-            if (!(wall is BoxCollider box)) return false;
+            if (wall.gameObject.layer == Layers.Mines) return 0f;
+            if (!(wall is BoxCollider box)) return float.PositiveInfinity;
             Vector3 size = Vector3.Scale(box.size, box.transform.lossyScale);
-            return Mathf.Min(Mathf.Abs(size.x), Mathf.Abs(size.y), Mathf.Abs(size.z)) <= MaxThickness;
+            return Mathf.Min(Mathf.Abs(size.x), Mathf.Abs(size.y), Mathf.Abs(size.z));
         }
     }
 }

@@ -27,7 +27,11 @@ namespace JetpackShooter
         // The Device class also answers "yes" in the Editor's Simulator view.
         static bool IsPhone => UnityEngine.Device.Application.isMobilePlatform;
 
-        void Awake() => SetActive(IsPhone);
+        void Awake()
+        {
+            dash.gameObject.SetActive(GameOptions.DashButton);
+            SetActive(IsPhone);
+        }
 
         void Update()
         {
