@@ -1,5 +1,8 @@
 namespace JetpackShooter
 {
+    /// <summary>What happens by itself after the last bullet of a magazine.</summary>
+    public enum EmptyMagazine { Nothing, Reload, SwitchGun }
+
     /// <summary>
     /// Everything a player asks for in one simulation tick. This is the only input the motor sees,
     /// so it can come from the keyboard, a bot, or the network.
@@ -18,6 +21,9 @@ namespace JetpackShooter
         public bool Fire;
         /// <summary>Holding fire also repeats guns that normally fire once for each press.</summary>
         public bool RepeatFire;
+        public EmptyMagazine WhenEmpty;
+        /// <summary>A gun without any bullets left makes way for the other one.</summary>
+        public bool SwitchWhenOut;
         public bool Reload;
         public bool ThrowGrenade;
         /// <summary>Choose the other kind of grenade, before throwing.</summary>

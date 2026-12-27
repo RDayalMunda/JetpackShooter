@@ -9,7 +9,11 @@ namespace JetpackShooter
     {
         const float MinLook = 0.2f, MaxLook = 3f, LookStep = 0.1f;
 
-        [SerializeField] OptionSwitch doubleTapDash, dashButton, holdToFire, gyroscope;
+        // In the order of the buttons.
+        static readonly EmptyMagazine[] EmptyChoices = { EmptyMagazine.Reload, EmptyMagazine.SwitchGun, EmptyMagazine.Nothing };
+
+        [SerializeField] OptionSwitch doubleTapDash, dashButton, holdToFire, switchWhenOut, gyroscope;
+        [SerializeField] OptionChoice whenEmpty;
         [SerializeField] Stepper gyroscopeLook;
         [SerializeField] Button resetButton;
         [Tooltip("Hidden without a touchscreen.")]
@@ -27,6 +31,8 @@ namespace JetpackShooter
             doubleTapDash.Changed += on => GameOptions.DoubleTapDash = on;
             dashButton.Changed += on => GameOptions.DashButton = on;
             holdToFire.Changed += on => GameOptions.HoldToFire = on;
+            whenEmpty.Changed += number => GameOptions.WhenEmpty = EmptyChoices[number];
+            switchWhenOut.Changed += on => GameOptions.SwitchWhenOut = on;
             gyroscope.Changed += on =>
             {
                 GameOptions.Gyroscope = on;
@@ -53,6 +59,8 @@ namespace JetpackShooter
             doubleTapDash.Show(GameOptions.DoubleTapDash);
             dashButton.Show(GameOptions.DashButton);
             holdToFire.Show(GameOptions.HoldToFire);
+            whenEmpty.Show(System.Array.IndexOf(EmptyChoices, GameOptions.WhenEmpty));
+            switchWhenOut.Show(GameOptions.SwitchWhenOut);
             gyroscope.Show(GameOptions.Gyroscope);
             dashButtonRow.SetActive(HasTouchscreen);
             gyroscopeRow.SetActive(HasGyroscope);

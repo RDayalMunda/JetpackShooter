@@ -6,6 +6,7 @@ namespace JetpackShooter
     public static class GameOptions
     {
         const string DoubleTapKey = "Options.DoubleTapDash", DashButtonKey = "Options.DashButton", HoldToFireKey = "Options.HoldToFire",
+            WhenEmptyKey = "Options.WhenEmpty", SwitchWhenOutKey = "Options.SwitchWhenOut",
             GyroscopeKey = "Options.Gyroscope", GyroscopeLookKey = "Options.GyroscopeLook";
 
         /// <summary>Moving twice in the same direction, quickly, is a dash.</summary>
@@ -29,6 +30,20 @@ namespace JetpackShooter
             set => Set(HoldToFireKey, value);
         }
 
+        /// <summary>What the gun does after the last bullet of its magazine.</summary>
+        public static EmptyMagazine WhenEmpty
+        {
+            get => (EmptyMagazine)PlayerPrefs.GetInt(WhenEmptyKey, (int)EmptyMagazine.Reload);
+            set => PlayerPrefs.SetInt(WhenEmptyKey, (int)value);
+        }
+
+        /// <summary>A gun without any bullets left makes way for the other one.</summary>
+        public static bool SwitchWhenOut
+        {
+            get => Get(SwitchWhenOutKey, true);
+            set => Set(SwitchWhenOutKey, value);
+        }
+
         /// <summary>Turning the device turns the view.</summary>
         public static bool Gyroscope
         {
@@ -45,7 +60,8 @@ namespace JetpackShooter
 
         public static void Reset()
         {
-            foreach (string key in new[] { DoubleTapKey, DashButtonKey, HoldToFireKey, GyroscopeKey, GyroscopeLookKey }) PlayerPrefs.DeleteKey(key);
+            foreach (string key in new[] { DoubleTapKey, DashButtonKey, HoldToFireKey, WhenEmptyKey, SwitchWhenOutKey, GyroscopeKey, GyroscopeLookKey })
+                PlayerPrefs.DeleteKey(key);
         }
 
         public static void Save() => PlayerPrefs.Save();

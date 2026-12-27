@@ -270,10 +270,35 @@ namespace JetpackShooter
             UpdateReload(weapon, command.Reload || (firePressed && Ammo == 0), dt);
             AimAmount = Mathf.MoveTowards(AimAmount, command.Aim && CanAim ? 1f : 0f, dt / weapon.aimSeconds);
 
+            bool hadAmmo = Ammo > 0;
             if (firePressed && IsOutOfAmmo) TryMelee();
             else if (weapon.chargeSeconds > 0f) UpdateCharge(weapon, firePressed, command.Fire, dt);
             else if (firePressed || (command.Fire && (weapon.automatic || command.RepeatFire))) TryFire(weapon);
             fireHeld = command.Fire;
+            if (Ammo == 0) HandleEmpty(command, hadAmmo || firePressed);
+        }
+
+        /// <summary>
+        /// Reloads or switches by itself, if the player wants that. It switches only after a shot or a
+        /// press, so that a player who chooses an empty gun can keep it.
+        /// </summary>
+        void HandleEmpty(in PlayerCommand command, bool maySwitch)
+        {
+            if (IsReloading || switchLeft > 0f) return;
+            int otherSlot = (CurrentSlot + 1) % SlotCount;
+            Gun other = guns[otherSlot];
+            if (Reserve == 0)
+            {
+                if (maySwitch && command.SwitchWhenOut && !other.IsEmpty) SelectSlot(otherSlot);
+            }
+            else if (maySwitch && command.WhenEmpty == EmptyMagazine.SwitchGun && other.Loaded > 0)
+            {
+                SelectSlot(otherSlot);
+            }
+            else if (command.WhenEmpty != EmptyMagazine.Nothing)
+            {
+                reloadLeft = CurrentWeapon.reloadSeconds;
+            }
         }
 
         void SelectSlot(int slot)

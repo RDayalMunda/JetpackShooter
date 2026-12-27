@@ -30,7 +30,8 @@ namespace JetpackShooter
         float lastJumpPress = float.NegativeInfinity;
         readonly DoubleTap doubleTap = new DoubleTap();
         readonly GyroscopeLook gyroscope = new GyroscopeLook();
-        bool dashOnDoubleTap, holdToFire;
+        bool dashOnDoubleTap, holdToFire, switchWhenOut;
+        EmptyMagazine whenEmpty;
         /// <summary>Where a double tap dashes to. Without one, a dash follows the movement.</summary>
         Vector2? dashDirection;
 
@@ -90,6 +91,8 @@ namespace JetpackShooter
             touchLook = touchSensitivity * ControlSettings.TouchLook;
             dashOnDoubleTap = GameOptions.DoubleTapDash;
             holdToFire = GameOptions.HoldToFire;
+            whenEmpty = GameOptions.WhenEmpty;
+            switchWhenOut = GameOptions.SwitchWhenOut;
         }
 
         void OnEnable()
@@ -219,6 +222,8 @@ namespace JetpackShooter
                 Crouch = crouch.IsPressed() || (usingTouch && touch.Crouching),
                 Fire = (fire.IsPressed() && CanFireWithDevice) || fireTapped || (usingTouch && touch.FireHeld),
                 RepeatFire = holdToFire,
+                WhenEmpty = whenEmpty,
+                SwitchWhenOut = switchWhenOut,
                 Reload = reloadTapped,
                 ThrowGrenade = grenadeTapped,
                 SwitchGrenade = switchGrenadeTapped,
