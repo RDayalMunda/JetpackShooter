@@ -61,7 +61,7 @@ namespace JetpackShooter
                     if (!RoomMessage.IsQuestion(socket.Receive(ref sender))) continue;
                     byte[] answer = new RoomMessage
                     {
-                        RoomId = roomId, RoomName = room.RoomName, Version = Application.version,
+                        RoomId = roomId, RoomName = room.RoomName, Version = NetworkVersion.Own,
                         Players = room.Members.Count, InMatch = room.State == RoomState.Match
                     }.ToAnswer();
                     socket.Send(answer, answer.Length, sender);

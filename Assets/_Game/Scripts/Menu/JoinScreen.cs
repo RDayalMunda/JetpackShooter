@@ -66,7 +66,7 @@ namespace JetpackShooter
 
         void Show(Button row, in RoomMessage room)
         {
-            bool sameVersion = room.Version == Application.version;
+            bool sameVersion = NetworkVersion.CanPlayWith(room.Version);
             bool full = room.Players >= Room.MaxPlayers;
             Text[] texts = row.GetComponentsInChildren<Text>(true);
             texts[0].text = room.RoomName;

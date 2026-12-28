@@ -129,7 +129,7 @@ namespace JetpackShooter
             if (!manager.StartClient()) Say("Could not connect", false);
         }
 
-        static byte[] Greeting(string playerName) => Encoding.UTF8.GetBytes($"{Application.version}\n{playerName}");
+        static byte[] Greeting(string playerName) => Encoding.UTF8.GetBytes($"{NetworkVersion.Own}\n{playerName}");
 
         /// <summary>Runs on the host for everyone who wants to come in, the host included.</summary>
         void Approve(NetworkManager.ConnectionApprovalRequest request, NetworkManager.ConnectionApprovalResponse response)
@@ -139,7 +139,7 @@ namespace JetpackShooter
             if (response.Approved) return;
 
             string[] greeting = Encoding.UTF8.GetString(request.Payload).Split('\n');
-            if (greeting.Length != 2 || greeting[0] != Application.version) response.Reason = OtherVersion;
+            if (greeting.Length != 2 || !NetworkVersion.CanPlayWith(greeting[0])) response.Reason = OtherVersion;
             else if (room.Members.Count + arriving.Count >= Room.MaxPlayers) response.Reason = RoomFull;
             else
             {

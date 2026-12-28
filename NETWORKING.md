@@ -12,7 +12,7 @@
 | Topic | Choice |
 | --- | --- |
 | Finding rooms | A joining device asks the Wi-Fi once a second on UDP port 47777. Hosts answer with name, players, status and version |
-| Connecting | UDP port 7777. The host refuses a full room or another game version |
+| Connecting | UDP port 7777. The host refuses a full room, or a game with another major or minor version. The patch number does not matter, so raise the minor version whenever the network messages change |
 | Scenes | The host picks the map in the room, and the room's state carries it to everyone. Each device then loads that map itself. Netcode's scene management is off |
 | Hiding in grass | No messages. Each device works out who is hidden from their position, crouching and last attack, and the host does it for bots |
 | Network objects | One: `Room Link`, with `NetworkRoom` and `NetworkMatch`. Fighters and items are ordinary objects with their own ids |
